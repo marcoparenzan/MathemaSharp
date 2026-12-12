@@ -1,6 +1,6 @@
 # One array, two faces — plan
 
-Status: **phases 0 and 1 done** (2026-12-12), on branch `agent/arrays-20261212`, not merged. Diary: [ARRAYS-LOG.md](ARRAYS-LOG.md).
+Status: **phases 0, 1 and 2 done** (2026-12-13), on branch `agent/arrays-20261212` of MathemaSharp, NDSharp, PySharp and MatSharp, not merged. Diary: [ARRAYS-LOG.md](ARRAYS-LOG.md).
 
 ## Rules for this work
 
@@ -144,7 +144,7 @@ Each phase ends with all tests of the touched repositories green, no new warning
 
 - [x] **0 · Baseline and full inventory.** Read what is listed as not classified. Record test counts, gate report, benchmarks (elementwise, reductions, matrix product, small arrays, `Tensor<T>` training step, `TensorPrimitives` against the present loops) and result fingerprints. Check `Complex<float>` for `complex64`.
 - [x] **1 · `MathemaSharp.Arrays`.** Container, views, broadcasting, walker, elementwise, reductions, products. Tests in `float`, `double`, `Decimal128`, `Complex`, `bool`, `long`; property tests over strides against a naive reference.
-- [ ] **2 · Retire the old typed types.** `ArrayView<T>` and `NDArray<T>` of NDSharp replaced; bridges in `NDSharp.Mathema`, PySharp and MatSharp updated.
+- [x] **2 · Retire the old typed types.** `ArrayView<T>` and `NDArray<T>` of NDSharp replaced; bridges in `NDSharp.Mathema`, PySharp and MatSharp updated.
 - [ ] **3 · Neural on Arrays.** Same PyTorch references and finite differences; new references for the broadcasting cases that are new.
 - [ ] **4 · `T[,]` leaves the public APIs:** LinearAlgebra and Learning first, then TimeSeries, Quantum, Geometry (contours), and Fluids last, against its benchmarks.
 - [ ] **5 · NDSharp delegates,** one family at a time: shapes and views, elementwise, reductions, products, the rest. Same NumPy expectations; delete each old loop in the same step.

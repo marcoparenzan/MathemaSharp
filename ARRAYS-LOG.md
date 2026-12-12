@@ -138,3 +138,23 @@ The ecosystem gate has not been rerun in this phase.
 **Left open.**
 - Zero-copy conversion to the `Tensor<T>` of .NET: not written. It adds a package dependency and nothing consumes it yet.
 - `ArrayView<T>` and the old `NDArray<T>` of NDSharp still exist (phase 2).
+
+## Phase 2 (2026-12-13)
+
+**Done.** `ArrayView<T>` and `NDSharp.NDArray<T>` are gone. `NDArray.AsTyped<T>()` and `NDArray.FromTyped` give the two faces over one buffer.
+Bridges updated in `NDSharp.Mathema`, PySharp (`NumpyArrayViews`) and MatSharp (`MatArrayViews`). The tests of the removed types keep their
+expected values on the new one. NDSharp is 2.8.1-net11-preview.4.
+
+**Found by the gate.** `notebooks/NDSharp/01-generic-math.ipynb` used the removed type; the first search for users had not covered the
+notebooks of MathemaSharp. Rewritten and run again in JupyterSharp; `notebooks/shared/NDSharp.csx` loads the new assembly.
+
+**Removed scripts.** `ops/AddTypedNDArray.cs`, `AddTypedProducts.cs`, `ExtendTypedNDArray.cs` (one-off generators of the removed type) and
+`ops/ReleaseGenericPackages.cs` (a one-off release that would set NDSharp back to 2.8.0). Nothing called them; they are in the git history.
+
+**Still on the old API, on purpose.** `ops/VerifyNet11Packages.cs` consumes the packages of the local feed, which still have it: phase 7.
+
+**Fragile test fixed.** The PySharp retry test failed twice when both test projects ran together; the file is now released by a dedicated
+thread. Three solution runs, all passed.
+
+**Tests.** NDSharp 862, PySharp 1726 (14 skipped), MatSharp 337, all passed; 126 fingerprints identical. Ecosystem gate, second run: 36 of 37
+steps; `navier-web-ui` failed to see its web server start, had passed in the first run and passes alone. No full run with 37 of 37 yet.
