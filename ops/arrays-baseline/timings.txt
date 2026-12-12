@@ -1,0 +1,21 @@
+.NET 11.0.1, 8 logical processors, median of 15 runs
+add float64 1e6                         2323,57 us      8000541 bytes
+add float32 1e6                         1658,33 us      4000517 bytes
+multiply broadcast 1e6                  2410,00 us      8000936 bytes
+add transposed 1e6                      3400,80 us      8001632 bytes
+exp float64 1e6                         9647,70 us      8000480 bytes
+sum all 1e6                             1073,66 us          368 bytes
+sum axis0 1e6                           5111,07 us        16949 bytes
+var axis1 1e6                           2990,60 us        16917 bytes
+matmul float64 512                     71311,20 us      2097760 bytes
+add 4 elements                             0,46 us          536 bytes
+sum 4 elements                             0,29 us          360 bytes
+slice 4 elements                           0,34 us          744 bytes
+neural train step 64x8                   453,98 us       107496 bytes
+loop add float64 1e6                    2151,63 us           13 bytes
+primitives add float64 1e6               967,37 us           13 bytes
+loop exp float64 1e6                    5929,60 us           40 bytes
+primitives exp float64 1e6              8320,40 us           40 bytes
+loop sum float64 1e6                    1211,18 us            8 bytes
+primitives sum float64 1e6               260,84 us            8 bytes
+primitives exp differs from Math.Exp in 396123 of 1000000 values

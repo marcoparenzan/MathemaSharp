@@ -1,0 +1,106 @@
+# Arrays work — log
+
+Diary of the work planned in [ARRAYS-PLAN.md](ARRAYS-PLAN.md): what was done, decided and found, in order. Test runs are also recorded in `D:\Dev\BuildArtifacts\logs\test-runs.log`.
+
+## 2026-12-12
+
+### Decisions by the owner
+
+- Correctness and cleanliness first; dependencies, earlier decisions and public APIs may change; nothing is released until everything holds together.
+- Coherence and long-term efficiency decide; Generic Math everywhere.
+- Boundaries where a fixed type may stay are approved: language values, external libraries and .NET date types, `TimeSeries/Interop.cs`, drawing coordinates. `Articoli` is out of scope.
+- Start phase 0.
+
+### Starting point
+
+| Repository | Commit on `main` | Ahead of origin | Uncommitted |
+|---|---|---|---|
+| MathemaSharp | `85c6ed6` | 9 | `ARRAYS-PLAN.md`, this file |
+| NDSharp | `4dfe9a2` | 0 | none |
+| PySharp | `495a25a` | 1 | none |
+| MatSharp | `fa0bc4e` | 0 | none |
+
+### Phase 0
+
+- Before today's approval: probe of `System.Numerics.Tensors` (`D:\Dev\BuildArtifacts\tmp\arrays-spike`), results in the plan.
+- Started the baseline ecosystem gate; console in `D:\Dev\BuildArtifacts\MathemaSharp\arrays-baseline\gate-console.log`.
+
+### Inventory: what was read today
+
+| Area | Found | Destination |
+|---|---|---|
+| NDSharp `Indexing.cs` | two `switch` on `DType` for gather and scatter; index resolution is type-free | gather, scatter and slicing to Arrays |
+| NDSharp `np.Shape.cs` | views and copies, no element arithmetic | Arrays |
+| NDSharp `np.Creation.cs` | `Arange`, `Linspace` computed in `double`, then cast (NumPy semantics) | generic in Arrays; NDSharp keeps choosing `T = double` |
+| NDSharp `Cast.cs` | conversions branch on `typeof(T)`; reproduces NumPy float-to-integer behaviour | stays in NDSharp: it is a NumPy rule |
+| `switch` on `DType` | 341 lines match, most in `KernelPath` (114), `Elementwise` (77), `Cast` (41), `DType` (40), `Indexing` (26) | one dispatch helper |
+| `NDSharp.Image` | loops only move data; computation is OpenCV's | boundary confirmed (`Cv.Dnn` output decoding to check) |
+| `NDSharp.Frame` | 279 loops; statistics in `double` | to generic kernels |
+| `NDSharp.Plot`, `PlotSharp` | own tick and level computation in `double` | generic data step, then drawing |
+| `PySharpLib.Numpy` | 301 calls into shared code | thin binding, as expected |
+| `PySharpLib.Pandas` | 263 loops, 12 shared calls | to check what duplicates `NDSharp.Frame` |
+| `TimeSeries`, `Fluids` | `T[,]` in the public API of Kalman, VAR, cavity flow, lattice Boltzmann | phase 4 |
+| FFT | two implementations: `Core/Signals.Fft` (generic, `Complex<T>`, rejects non-finite values) and `Kernels.Fourier` (`double` only, exact quadrant twiddles) | one generic FFT in Kernels with exact twiddles; Core keeps its checks |
+| `Core`, `Geometry`, `Fluids` doubles | magnitude guards and published tables | small fixes; tables are constants |
+| MatSharp | **two storage models**: `Mat` keeps every class, `int64` included, in `double[]`; `GenericScalar<T>` is typed and 2-D | `Mat` onto the typed array: the largest item of phase 6 |
+
+### Finding: complex arithmetic differs from NumPy
+
+20 000 random pairs, bit-for-bit comparison with NumPy 2.5.3 on this machine (programs in `D:\Dev\BuildArtifacts\tmp\arrays-complex64`).
+
+| Implementation | multiply differs | divide differs |
+|---|---|---|
+| NDSharp `complex128` today (`System.Numerics.Complex`) | 8725 | 8582 |
+| NDSharp `complex64` today (`double`, then rounded) | 8084 | 14547 |
+| `Complex<float>` of .NET | 8677 | 8589 |
+| **fused multiply-add for the product, Smith's algorithm for the quotient** | **0** | **0** |
+
+The differences are in the last bits, but they are real. The zero-difference form is expressible in Generic Math (`T.FusedMultiplyAdd`), one implementation for both precisions. Fused multiply-add on the machine of NumPy is assumed: not checked on other processors. Complex matrix product and reductions were not compared.
+
+### Finding: MatSharp loses integers above 2^53
+
+`Mat` keeps `int64` and `uint64` in `double[]`. Same script in Octave 11.3.0 and MatSharp (`D:\Dev\BuildArtifacts\tmp\arrays-matsharp\bigint.m`):
+
+| Expression | Octave | MatSharp |
+|---|---|---|
+| `int64(9007199254740992) + int64(1) - int64(9007199254740992)` | 1 | **0** |
+| `intmax('int64') - 1` | 9223372036854775806 | **9223372036854780000** |
+
+### Finding: gaps in NDSharp complex support
+
+`np.Var`, `np.Max` and `np.CumSum` on `complex64` and `complex128` raise `NDNotSupportedException`; NumPy supports them.
+
+### Baseline
+
+| What | Result |
+|---|---|
+| Ecosystem gate (`--no-images`) | 0 failed steps, report `20261212-173525`. Rewrote 8 notebooks with version strings only; restored |
+| MathemaSharp tests | LinearAlgebra 21, Kernels 167, Learning 44, Core 380, Docs 7, Quantum 58, TimeSeries 146, Neural 41, Fluids 15, Geometry 39, Cli 13 |
+| NDSharp tests | core 700, Plot 46, Frame 62, Image 6, Mathema 19, Cli 9, kernel 5, Notebooks 15 |
+| PlotSharp, JupyterSharp tests | 242 + Cli 10; 74 |
+| PySharp tests | 1718 passed, 13 skipped |
+| MatSharp tests (full, outside the gate) | 331 + kernel 6 |
+| Fingerprints | 126 (6 are the complex gaps above), identical between two runs: [ops/arrays-baseline/fingerprints.txt](ops/arrays-baseline/fingerprints.txt) |
+| Timings | [ops/arrays-baseline/timings.txt](ops/arrays-baseline/timings.txt), program [ops/ArraysBaseline.cs](ops/ArraysBaseline.cs) |
+
+### `TensorPrimitives` against a plain loop (1 000 000 `double`, one run)
+
+| Operation | Speed | Same bits |
+|---|---|---|
+| add | about 2.3 times faster | not compared |
+| sum | about 4 times faster | no: the order differs (measured before on `float`) |
+| exp | **slower** (1.45 times) | **no**: 396 123 values of 1 000 000 differ from `Math.Exp` |
+
+So: use it for add, subtract and multiply after checking the bits; not for transcendental functions or for sums.
+
+### Last inventory items
+
+- `Cv.Dnn` decodes the output of the YuNet model in `float`: the precision of the model, a boundary.
+- `PySharpLib.Pandas` is mostly conversion of language values and dates. `PdEval.cs` has its own table of elementwise functions on `double`: a duplicate, phase 6.
+- The `Tensor<T>` of Neural and of `System.Numerics.Tensors` clash by name as soon as both namespaces are imported (met while writing the baseline program).
+
+### Left open
+
+- MatSharp builtins beyond `LinAlg.cs` were not read one by one: they work on `double[]` and follow `Mat` in phase 6.
+- Nothing is committed.
+

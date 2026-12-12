@@ -1,0 +1,126 @@
+Float64 add: Float64 [24,16] 4C376FCB37895F40
+Float64 multiply: Float64 [24,16] 784E1034ADC31825
+Float64 divide: Float64 [24,16] 21B06B0CA29F83EC
+Float64 broadcast: Float64 [24,16] 4579EC7EB8D69F0D
+Float64 transposed+1: Float64 [16,24] CB8CB7538A5305F8
+Float64 reversed view: Float64 [24,8] 14DDE644AE8901C6
+Float64 exp: Float64 [24,16] F4DDB1B756575D5A
+Float64 sum axis0: Float64 [16] FFF3A1EDABC7BDA0
+Float64 sum axis1 reversed: Float64 [24] 2D495B2B8851CBDF
+Float64 sum all: Float64 [] 2F7609CA44A8FD88
+Float64 mean axis0: Float64 [16] B1458F46F49113C4
+Float64 var axis1: Float64 [24] 926987FB350CB345
+Float64 max axis0: Float64 [16] F0753CF6C6DD9A1F
+Float64 cumsum: Float64 [24,16] B4E6DDBC8943D32C
+Float64 sort: Float64 [24,16] 92A59D480146AC6A
+Float64 matmul: Float64 [16,16] 08CDEEBEB600D1C9
+Float64 concatenate: Float64 [48,16] F5456AEB65919936
+Float32 add: Float32 [24,16] 8EB0F0F01443AFA3
+Float32 multiply: Float32 [24,16] 076B61FD020DC322
+Float32 divide: Float32 [24,16] CC9E4DADDD4F5549
+Float32 broadcast: Float32 [24,16] EECED5CEA271D71C
+Float32 transposed+1: Float32 [16,24] A383C47F5C48EC38
+Float32 reversed view: Float32 [24,8] EFBB0CC38DE54938
+Float32 exp: Float32 [24,16] 77ABD6706DC15B9D
+Float32 sum axis0: Float32 [16] 1D7A1D9598562D1D
+Float32 sum axis1 reversed: Float32 [24] 05DABA9D2CFE3B42
+Float32 sum all: Float32 [] 8AFBEA4DA546A4A7
+Float32 mean axis0: Float32 [16] 5BEAA3827F087D53
+Float32 var axis1: Float32 [24] 6267C567085E6E74
+Float32 max axis0: Float32 [16] 194F5BC6025EBE34
+Float32 cumsum: Float32 [24,16] CD5946683AB81551
+Float32 sort: Float32 [24,16] 95A725A95DE74BDB
+Float32 matmul: Float32 [16,16] B32EE71A0FC821DD
+Float32 concatenate: Float32 [48,16] EC1D085C4AA3C256
+Float16 add: Float16 [24,16] 84D9D2F24C9220BE
+Float16 multiply: Float16 [24,16] 3A94A4D49D0872F1
+Float16 divide: Float16 [24,16] 0F428478290D3C77
+Float16 broadcast: Float16 [24,16] 704844B896F6C5B4
+Float16 transposed+1: Float16 [16,24] C169C0EDF71AB598
+Float16 reversed view: Float16 [24,8] 54F79A1D29EDBA5A
+Float16 exp: Float16 [24,16] BEE058CC06588D7C
+Float16 sum axis0: Float16 [16] CB426291491180EF
+Float16 sum axis1 reversed: Float16 [24] FC0CE941AF472D98
+Float16 sum all: Float16 [] F7D32B6586A181F3
+Float16 mean axis0: Float16 [16] C9EE0B0C45FB4A51
+Float16 var axis1: Float16 [24] 9DF6F399F14D19DB
+Float16 max axis0: Float16 [16] ADAA6E13C38146D2
+Float16 cumsum: Float16 [24,16] 9A58ED74C88BCD4A
+Float16 sort: Float16 [24,16] 1773B49077322879
+Float16 matmul: Float16 [16,16] F036DA2BD63A428C
+Float16 concatenate: Float16 [48,16] 5BA4B67E84CBD7FD
+Int32 add: Int32 [24,16] 7652EF1F2E8F2B72
+Int32 multiply: Int32 [24,16] AF7ACB62FC6819A0
+Int32 divide: Float64 [24,16] 0838E00E23E14B42
+Int32 broadcast: Int32 [24,16] 1F24C86909B427BF
+Int32 transposed+1: Int32 [16,24] 0468CDA39A27E87C
+Int32 reversed view: Int32 [24,8] C414682DD6BE8C64
+Int32 exp: Float64 [24,16] 72EBE37BF15BBE4C
+Int32 sum axis0: Int64 [16] 11A127F6DAD7E4EA
+Int32 sum axis1 reversed: Int64 [24] 15069DE5C4529FD7
+Int32 sum all: Int64 [] 01C95FF6B5A9520B
+Int32 mean axis0: Float64 [16] BAFA0910CFB2EED6
+Int32 var axis1: Float64 [24] 7061C464A32EB53E
+Int32 max axis0: Int32 [16] 98F790EE3951F22E
+Int32 cumsum: Int64 [24,16] 5E138C3959D110C8
+Int32 sort: Int32 [24,16] 7CB0777546ACAD72
+Int32 matmul: Int32 [16,16] C9FBB94FB3CDB546
+Int32 concatenate: Int32 [48,16] E947DE635B3C8110
+UInt8 add: UInt8 [24,16] EFC269EA20CC089E
+UInt8 multiply: UInt8 [24,16] 8C094F1BF804C5C5
+UInt8 divide: Float64 [24,16] 01C58CB92ED0B32F
+UInt8 broadcast: UInt8 [24,16] 572BC1DB90038BCC
+UInt8 transposed+1: UInt8 [16,24] F788DA13DA4150B8
+UInt8 reversed view: UInt8 [24,8] 528F3F7738539784
+UInt8 exp: Float16 [24,16] E4A0A1D5FC326CF1
+UInt8 sum axis0: UInt64 [16] 621B29C5B42D5387
+UInt8 sum axis1 reversed: UInt64 [24] D6E85CD78289BAF8
+UInt8 sum all: UInt64 [] 9CE6C3B04D38C32B
+UInt8 mean axis0: Float64 [16] C7BF6DD1DA7690C3
+UInt8 var axis1: Float64 [24] 8A4B8F97044AB1E1
+UInt8 max axis0: UInt8 [16] 5AC6A5945F165009
+UInt8 cumsum: UInt64 [24,16] 2194C5E937DDCB9F
+UInt8 sort: UInt8 [24,16] 0BDA59C434E76551
+UInt8 matmul: UInt8 [16,16] A4629D9A9394F4CC
+UInt8 concatenate: UInt8 [48,16] 0DBE3F3A00B4D72E
+Complex128 add: Complex128 [24,16] 4C2F3930AE7EE99E
+Complex128 multiply: Complex128 [24,16] 2CE3447B61BE9D4F
+Complex128 divide: Complex128 [24,16] 7673559E1100C20A
+Complex128 broadcast: Complex128 [24,16] BC45A4E0BD33B3CC
+Complex128 transposed+1: Complex128 [16,24] 8B1443CEB010CC81
+Complex128 reversed view: Complex128 [24,8] DE26F66E9BB427FA
+Complex128 exp: Complex128 [24,16] 3CA5F84C882B427F
+Complex128 sum axis0: Complex128 [16] 336E68B6684FA9AD
+Complex128 sum axis1 reversed: Complex128 [24] 9D04F7415D2E8B0F
+Complex128 sum all: Complex128 [] 86203C0690F82985
+Complex128 mean axis0: Complex128 [16] 16C0BFFC73BE2FBB
+Complex128 var axis1: NDNotSupportedException
+Complex128 max axis0: NDNotSupportedException
+Complex128 cumsum: NDNotSupportedException
+Complex128 sort: Complex128 [24,16] D1C0D72DF64E1BDB
+Complex128 matmul: Complex128 [16,16] 064520D7C5C1E0A9
+Complex128 concatenate: Complex128 [48,16] 0F0B6685519CA1F9
+Complex64 add: Complex64 [24,16] 8B6AA027280672E4
+Complex64 multiply: Complex64 [24,16] 22176ABDC1B7E908
+Complex64 divide: Complex64 [24,16] 458F3C1F56712D0F
+Complex64 broadcast: Complex64 [24,16] A1E6086743D255E8
+Complex64 transposed+1: Complex64 [16,24] FC201E156CBA860D
+Complex64 reversed view: Complex64 [24,8] 73E9AC51FD75F817
+Complex64 exp: Complex64 [24,16] 30F7DE2C8FE5E6E3
+Complex64 sum axis0: Complex64 [16] 51ADB3D732881F26
+Complex64 sum axis1 reversed: Complex64 [24] 0D8E81725B93C832
+Complex64 sum all: Complex64 [] 02A9287477AFF61B
+Complex64 mean axis0: Complex64 [16] 4A8AA3B36D01CF40
+Complex64 var axis1: NDNotSupportedException
+Complex64 max axis0: NDNotSupportedException
+Complex64 cumsum: NDNotSupportedException
+Complex64 sort: Complex64 [24,16] 71A20A351097DCF7
+Complex64 matmul: Complex64 [16,16] FB849ED610B5F226
+Complex64 concatenate: Complex64 [48,16] 07407963776822C3
+float64 solve: Float64 [16] 68D181BEA18AFADE
+float64 singular values: Float64 [16] C5A4296B0EC3321E
+float64 fft: Complex128 [24,16] 34637D7A47F2C7AA
+complex128 fft: Complex128 [24,16] 704B9AB678DA87A0
+float64 sin sqrt: Float64 [24,16] 5BCD4F713A15B03E
+neural perceptron, 50 Adam steps: 04866E7A15E9B57C
+neural tiny gpt, forward: DA79EDA7C9DC6B40
