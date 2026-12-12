@@ -104,3 +104,12 @@ So: use it for add, subtract and multiply after checking the bits; not for trans
 - MatSharp builtins beyond `LinAlg.cs` were not read one by one: they work on `double[]` and follow `Mat` in phase 6.
 - Nothing is committed.
 
+
+## Phase 1 (2026-12-12)
+
+**Baseline with BenchmarkDotNet** (unchanged code): [ops/arrays-baseline/benchmarks.md](ops/arrays-baseline/benchmarks.md), cases in
+`src/benchmarks/MathemaSharp.Benchmarks/ArraysBenchmarks.cs`. These are the numbers for the 10% rule.
+
+**Finding.** BenchmarkDotNet 0.15.8 does not know the .NET 11 runtime for out-of-process runs: it prints "GetRuntimeVersion not
+implemented", measures nothing and still exits 0. The existing benchmarks of the project are affected too (not fixed here). The new
+cases use `[InProcess]`.
