@@ -393,7 +393,7 @@ The 14 "warm calls allocate zero managed bytes" tests (13 in Core.Tests, `Reduct
 
 ## Machine learning — after all phases (2026-12-12)
 
-- **Ecosystem gate green** on 2026-12-12 (report `20261212-115505`, `--no-images`, 37 of 37), with the fixes on branch `agent/gate-green-20261212` of JupyterSharp (a plugin's SkiaSharp replaced the one a notebook asked for; `WinHttpHandler` 11.0.1) and PySharp (`bytearray` in place, needed by pika 1.5). Those branches are not merged.
+- **Ecosystem gate green** on 2026-12-12 (`--no-images`, 37 of 37; latest report `20261212-135901`), with fixes in JupyterSharp (a plugin's SkiaSharp replaced the one a notebook asked for; `WinHttpHandler` 11.0.1) and PySharp (`bytearray` in place, needed by pika 1.5).
 - **Run the gate from PowerShell or cmd, not Git Bash**: Git Bash sets `TERM`, the QBSharp CLI (Screen9) then writes ANSI codes into redirected output and 3 of its tests fail; a fourth, on the Gorillas intro, also fails from Git Bash (cause not investigated). Not changed in Screen9.
 - `MathemaSharp.Neural`: CPU only; no saved models, no dropout, no GPU; the convolution is a plain loop through a delegate and its gradient too; one graph per step is allocated anew.
 - `TinyGpt` recomputes the whole window for each generated token. Its corpus in the notebook is eight sentences.
