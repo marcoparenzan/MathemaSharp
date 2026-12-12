@@ -10,7 +10,9 @@ public static class Products
     /// <summary>The matrix product <c>c = a · b</c> of an <paramref name="m"/> × <paramref name="k"/> matrix and a <paramref name="k"/> × <paramref name="n"/> matrix,
     /// all row-major and contiguous. Each element is accumulated left to right over <c>k</c> starting from zero (<c>c[i,j] += a[i,p]·b[p,j]</c>, <c>p</c> ascending),
     /// in the element type's own arithmetic: no blocking, no pairwise grouping, no wider accumulator. A BLAS routine groups the sums differently, so results can differ
-    /// in the last bits from a BLAS-based <c>matmul</c>. <paramref name="c"/> is overwritten and must not overlap the inputs.</summary>
+    /// in the last bits from a BLAS-based <c>matmul</c>. <paramref name="c"/> is overwritten and must not overlap the inputs.
+    /// For <c>float</c> and <c>double</c> the loop over the columns is vectorised (several columns at once, a multiplication then an addition,
+    /// never a fused multiply-add), which changes the speed and not the result.</summary>
     public static void MatMul<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> c, int m, int k, int n) where T : INumberBase<T>
     {
         if (m < 0 || k < 0 || n < 0) throw new ArgumentOutOfRangeException(nameof(m), "Dimensions must not be negative.");
@@ -25,11 +27,38 @@ public static class Products
             int crow = i * n;
             for (int p = 0; p < k; p++)
             {
-                T av = a[i * k + p];
-                int brow = p * n;
-                for (int j = 0; j < n; j++) c[crow + j] += av * b[brow + j];
+                AddScaled(a[i * k + p], b.Slice(p * n, n), c.Slice(crow, n));
             }
         }
+    }
+
+    /// <summary><see cref="MatMul{T}"/> with the rows of the result shared among threads. Each row is computed by one thread exactly as in the
+    /// sequential routine, so the result has the same bits. Worth it from some hundreds of thousands of multiplications.</summary>
+    public static void MatMulParallel<T>(T[] a, T[] b, T[] c, int m, int k, int n, int maxDegreeOfParallelism = -1) where T : INumberBase<T>
+    {
+        ArgumentNullException.ThrowIfNull(a);
+        ArgumentNullException.ThrowIfNull(b);
+        ArgumentNullException.ThrowIfNull(c);
+        if (m < 0 || k < 0 || n < 0) throw new ArgumentOutOfRangeException(nameof(m), "Dimensions must not be negative.");
+        if (a.Length < (long)m * k) throw new ArgumentException("a is shorter than m × k.", nameof(a));
+        if (b.Length < (long)k * n) throw new ArgumentException("b is shorter than k × n.", nameof(b));
+        if (c.Length < (long)m * n) throw new ArgumentException("c is shorter than m × n.", nameof(c));
+        if (ReferenceEquals(c, a) || ReferenceEquals(c, b)) throw new ArgumentException("c must not be one of the inputs.", nameof(c));
+        Parallel.For(0, m, new ParallelOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism },
+            i => MatMul<T>(a.AsSpan(i * k, k), b, c.AsSpan(i * n, n), 1, k, n));
+    }
+
+    /// <summary>y ← y + s·x.</summary>
+    static void AddScaled<T>(T s, ReadOnlySpan<T> x, Span<T> y) where T : INumberBase<T>
+    {
+        int j = 0;
+        if (Vector.IsHardwareAccelerated && (typeof(T) == typeof(float) || typeof(T) == typeof(double)))
+        {
+            var scale = new Vector<T>(s);
+            for (; j <= x.Length - Vector<T>.Count; j += Vector<T>.Count)
+                (new Vector<T>(y[j..]) + scale * new Vector<T>(x[j..])).CopyTo(y[j..]);
+        }
+        for (; j < y.Length; j++) y[j] += s * x[j];
     }
 
     /// <summary>Covariance matrix of <paramref name="variables"/> variables observed <paramref name="observations"/> times; <paramref name="x"/> holds one variable per row
