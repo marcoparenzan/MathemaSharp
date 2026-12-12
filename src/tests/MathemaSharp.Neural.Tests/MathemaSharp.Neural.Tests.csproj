@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../libs/MathemaSharp.Neural/MathemaSharp.Neural.csproj" />
+    <None Update="Fixtures/neural-oracle.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
