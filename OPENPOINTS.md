@@ -393,7 +393,7 @@ The 14 "warm calls allocate zero managed bytes" tests (13 in Core.Tests, `Reduct
 
 ## Machine learning — after all phases (2026-12-12)
 
-- **Ecosystem gate not green** (report `20261212-091008`, run before `Neural` and the `Kernels` change): security advisory on `System.Net.Http.WinHttpHandler` 10.0.5 (JupyterSharp); SkiaSharp type initializer in NDSharp notebooks 11 and 12; PySharp AMQP broker test; 3 QBSharp tests. None references the new libraries. These are not fixed.
+- **Ecosystem gate not green** (reports `20261212-091008` before and `20261212-094127` after `Neural` and the `Kernels` change: the same 6 steps fail on the same tests): security advisory on `System.Net.Http.WinHttpHandler` 10.0.5 (JupyterSharp); SkiaSharp type initializer in NDSharp notebooks 11 and 12; PySharp AMQP broker test; 3 QBSharp tests. None references the new libraries. These are not fixed.
 - `MathemaSharp.Neural`: CPU only; no saved models, no dropout, no GPU; the convolution is a plain loop through a delegate and its gradient too; one graph per step is allocated anew.
 - `TinyGpt` recomputes the whole window for each generated token. Its corpus in the notebook is eight sentences.
 - `HnswIndex` has no delete and no persistence; with many identical vectors some of them may not be reachable.
