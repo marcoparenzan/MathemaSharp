@@ -1,5 +1,12 @@
 # Recap and architecture
 
+## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
+
+`MathemaSharp.Arrays` sits between `MathemaSharp.Kernels` (loops over spans, no shapes) and the libraries that work on n-dimensional data.
+`NDArray<T>` is a shared `T[]` with shape, signed or zero strides and offset; constraints sit on the operations, not on the container, so
+`bool` and `long` fit. Phase 1 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md) is done: the library exists and nothing consumes it yet. NDSharp, Neural,
+Learning and LinearAlgebra move onto it in the later phases; the decision under "Numbers and NDSharp" is replaced by that plan.
+
 ## Current independent binary power/logarithm corpus
 
 Pow and Log(x,base) now have 78 finite exact-input binary64 mpmath references,

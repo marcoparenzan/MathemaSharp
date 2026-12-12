@@ -1,5 +1,23 @@
 # Usage
 
+## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
+
+Install: not packed and not in the local feed yet. Reference the project:
+
+```xml
+<ProjectReference Include="..\MathemaSharp.Arrays\MathemaSharp.Arrays.csproj" />
+```
+
+```csharp
+using MathemaSharp.Arrays;
+
+var a = NDArray<double>.From(new double[,] { { 1, 2, 3 }, { 4, 5, 6 } });
+var reversed = a.View(.., Selector.Slice(step: -1));   // a view: no copy
+var shifted = a + NDArray<double>.Vector(10, 20, 30);  // broadcasting
+var columns = a.Sum([0]);                              // 5, 7, 9
+var product = a.MatMul(a.Transpose());                 // 2 × 2
+```
+
 ## Current independent binary power/logarithm corpus
 
 Pow and Log(x,base) now have 78 finite exact-input binary64 mpmath references,

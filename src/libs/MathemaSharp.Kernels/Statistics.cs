@@ -62,17 +62,23 @@ public static class Statistics
 {
     // ------------------------------------------------------------------ quantile
 
-    /// <summary>Quantiles of each lane. <paramref name="q"/> holds probabilities in [0, 1], always as <c>double</c> (the positions in the sorted lane are computed in
-    /// double, as NumPy and MATLAB do, and only the interpolation weight is converted to <typeparamref name="T"/>); the result for lane <c>l</c> and probability <c>j</c> is
+    /// <summary>Quantiles with the probabilities in <c>double</c>, the positions NumPy and MATLAB use for data of any type.</summary>
+    public static void Quantile<T>(ReadOnlySpan<T> src, Lane lane, ReadOnlySpan<double> q, Span<T> dst, QuantileMethod method, NanPolicy nan = NanPolicy.Propagate)
+        where T : IFloatingPointIeee754<T>
+        => Quantile<T, double>(src, lane, q, dst, method, nan);
+
+    /// <summary>Quantiles of each lane. <paramref name="q"/> holds probabilities in [0, 1]; the positions in the sorted lane are computed in their type
+    /// <typeparamref name="TPosition"/> and only the interpolation weight is converted to <typeparamref name="T"/>. NumPy and MATLAB compute positions in
+    /// double whatever the data are, which is what the overload without <c>TPosition</c> does. The result for lane <c>l</c> and probability <c>j</c> is
     /// written at <c>dst[j * lane.Count + l]</c> (probability-major, as NumPy puts the probability axis first); the adapter moves the axis where its
     /// language wants it. Each lane is copied and sorted (O(n log n)). With <see cref="NanPolicy.Propagate"/> a lane containing NaN gives NaN;
     /// with Omit NaNs are dropped first; a lane with no value left gives NaN. Throws for a probability outside [0, 1] or NaN.</summary>
-    public static void Quantile<T>(ReadOnlySpan<T> src, Lane lane, ReadOnlySpan<double> q, Span<T> dst, QuantileMethod method, NanPolicy nan = NanPolicy.Propagate)
-        where T : IFloatingPointIeee754<T>
+    public static void Quantile<T, TPosition>(ReadOnlySpan<T> src, Lane lane, ReadOnlySpan<TPosition> q, Span<T> dst, QuantileMethod method, NanPolicy nan = NanPolicy.Propagate)
+        where T : IFloatingPointIeee754<T> where TPosition : IFloatingPointIeee754<TPosition>
     {
         lane.CheckSource(src.Length, nameof(src));
         for (int j = 0; j < q.Length; j++)
-            if (!(q[j] >= 0 && q[j] <= 1)) throw new ArgumentOutOfRangeException(nameof(q), "Probabilities must lie in [0, 1].");
+            if (!(q[j] >= TPosition.Zero && q[j] <= TPosition.One)) throw new ArgumentOutOfRangeException(nameof(q), "Probabilities must lie in [0, 1].");
         if (dst.Length < checked(lane.Count * q.Length)) throw new ArgumentException("Destination is shorter than lanes × probabilities.", nameof(dst));
         if (lane.Count > 0 && q.Length > 0 && src.Overlaps(dst)) throw new ArgumentException("Destination must not overlap the source.", nameof(dst));
         var buf = new T[lane.Length];
@@ -93,62 +99,65 @@ public static class Statistics
             }
             var sorted = buf.AsSpan(0, n);
             sorted.Sort();
-            for (int j = 0; j < q.Length; j++) dst[j * lane.Count + l] = QuantileOfSorted<T>(sorted, q[j], method);
+            for (int j = 0; j < q.Length; j++) dst[j * lane.Count + l] = QuantileOfSorted<T, TPosition>(sorted, q[j], method);
         }
     }
 
-    static T QuantileOfSorted<T>(ReadOnlySpan<T> x, double q, QuantileMethod method) where T : IFloatingPointIeee754<T>
+    static T QuantileOfSorted<T, TPosition>(ReadOnlySpan<T> x, TPosition q, QuantileMethod method)
+        where T : IFloatingPointIeee754<T> where TPosition : IFloatingPointIeee754<TPosition>
     {
         int n = x.Length;
-        double nn = n;
+        TPosition one = TPosition.One, half = TPosition.CreateChecked(0.5), three = TPosition.CreateChecked(3), four = TPosition.CreateChecked(4);
+        TPosition nn = TPosition.CreateChecked(n);
         switch (method)
         {
             case QuantileMethod.InvertedCdf:
-                return x[Index(Math.Ceiling(nn * q) - 1, n)];
+                return x[Index(TPosition.Ceiling(nn * q) - one, n)];
             case QuantileMethod.AveragedInvertedCdf:
             {
-                double nq = nn * q, c = Math.Ceiling(nq);
-                if (nq == c && nq >= 1 && nq < nn) return Lerp(x[Index(c - 1, n)], x[Index(c, n)], 0.5);
-                return x[Index(c - 1, n)];
+                TPosition nq = nn * q, c = TPosition.Ceiling(nq);
+                if (nq == c && nq >= one && nq < nn) return Lerp(x[Index(c - one, n)], x[Index(c, n)], half);
+                return x[Index(c - one, n)];
             }
             case QuantileMethod.ClosestObservation:
-                return x[Index(Math.Max(Math.Round(nn * q, MidpointRounding.ToEven), 1) - 1, n)];
-            case QuantileMethod.Lower: return x[Index(Math.Floor((nn - 1) * q), n)];
-            case QuantileMethod.Higher: return x[Index(Math.Ceiling((nn - 1) * q), n)];
-            case QuantileMethod.Nearest: return x[Index(Math.Round((nn - 1) * q, MidpointRounding.ToEven), n)];
+                return x[Index(TPosition.Max(TPosition.Round(nn * q, MidpointRounding.ToEven), one) - one, n)];
+            case QuantileMethod.Lower: return x[Index(TPosition.Floor((nn - one) * q), n)];
+            case QuantileMethod.Higher: return x[Index(TPosition.Ceiling((nn - one) * q), n)];
+            case QuantileMethod.Nearest: return x[Index(TPosition.Round((nn - one) * q, MidpointRounding.ToEven), n)];
             case QuantileMethod.Midpoint:
             {
-                double v = (nn - 1) * q;
-                return Lerp(x[Index(Math.Floor(v), n)], x[Index(Math.Ceiling(v), n)], 0.5);
+                TPosition v = (nn - one) * q;
+                return Lerp(x[Index(TPosition.Floor(v), n)], x[Index(TPosition.Ceiling(v), n)], half);
             }
         }
         // continuous methods: virtual 0-based index, clipped to [0, n-1], then linear interpolation between neighbours
-        double virt = method switch
+        TPosition virt = method switch
         {
-            QuantileMethod.InterpolatedInvertedCdf => nn * q - 1,
-            QuantileMethod.Hazen => nn * q + 0.5 - 1,
-            QuantileMethod.Weibull => nn * q + q - 1,
-            QuantileMethod.Linear => (nn - 1) * q,
-            QuantileMethod.MedianUnbiased => nn * q + (1.0 / 3.0) + q / 3.0 - 1,
-            QuantileMethod.NormalUnbiased => nn * q + 0.375 + q / 4.0 - 1,
+            QuantileMethod.InterpolatedInvertedCdf => nn * q - one,
+            QuantileMethod.Hazen => nn * q + half - one,
+            QuantileMethod.Weibull => nn * q + q - one,
+            QuantileMethod.Linear => (nn - one) * q,
+            QuantileMethod.MedianUnbiased => nn * q + (one / three) + q / three - one,
+            QuantileMethod.NormalUnbiased => nn * q + TPosition.CreateChecked(0.375) + q / four - one,
             _ => throw new ArgumentOutOfRangeException(nameof(method)),
         };
-        if (virt < 0) virt = 0;
-        if (virt > nn - 1) virt = nn - 1;
-        int prev = (int)Math.Floor(virt), next = Math.Min(prev + 1, n - 1);
-        return Lerp(x[prev], x[next], virt - prev);   // like NumPy, also at the last element: with infinities inf - inf gives NaN
+        if (virt < TPosition.Zero) virt = TPosition.Zero;
+        if (virt > nn - one) virt = nn - one;
+        int prev = int.CreateChecked(TPosition.Floor(virt)), next = Math.Min(prev + 1, n - 1);
+        return Lerp(x[prev], x[next], virt - TPosition.CreateChecked(prev));   // like NumPy, also at the last element: with infinities inf - inf gives NaN
     }
 
-    static int Index(double index0, int n) => index0 <= 0 ? 0 : index0 >= n - 1 ? n - 1 : (int)index0;
+    static int Index<TPosition>(TPosition index0, int n) where TPosition : IFloatingPointIeee754<TPosition>
+        => index0 <= TPosition.Zero ? 0 : index0 >= TPosition.CreateChecked(n - 1) ? n - 1 : int.CreateTruncating(index0);
 
     static T Step<T>(bool uniform, T h, ReadOnlySpan<T> x, int k) where T : IFloatingPointIeee754<T> => uniform ? h : x[k + 1] - x[k];
 
-    /// <summary>NumPy's interpolation with the weight <paramref name="gamma"/> in [0, 1] kept in double: <c>a + (b − a)·γ</c>, or <c>b − (b − a)·(1 − γ)</c> when γ ≥ 1/2, so that
-    /// the result is monotone in γ and exact at both ends. Both weights are computed in double and then converted to <typeparamref name="T"/>.</summary>
-    static T Lerp<T>(T a, T b, double gamma) where T : IFloatingPointIeee754<T>
+    /// <summary>NumPy's interpolation with the weight <paramref name="gamma"/> in [0, 1] kept in the type of the positions: <c>a + (b − a)·γ</c>, or <c>b − (b − a)·(1 − γ)</c> when γ ≥ 1/2, so that
+    /// the result is monotone in γ and exact at both ends. Both weights are computed in that type and then converted to <typeparamref name="T"/>.</summary>
+    static T Lerp<T, TPosition>(T a, T b, TPosition gamma) where T : IFloatingPointIeee754<T> where TPosition : IFloatingPointIeee754<TPosition>
     {
         T d = b - a;
-        return gamma >= 0.5 ? b - d * T.CreateChecked(1 - gamma) : a + d * T.CreateChecked(gamma);
+        return gamma >= TPosition.CreateChecked(0.5) ? b - d * T.CreateChecked(TPosition.One - gamma) : a + d * T.CreateChecked(gamma);
     }
 
     // ------------------------------------------------------------------ mode

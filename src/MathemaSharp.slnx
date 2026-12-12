@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/libs/">
     <Project Path="libs/MathemaSharp.Core/MathemaSharp.Core.csproj" />
+    <Project Path="libs/MathemaSharp.Arrays/MathemaSharp.Arrays.csproj" />
     <Project Path="libs/MathemaSharp.LinearAlgebra/MathemaSharp.LinearAlgebra.csproj" />
     <Project Path="libs/MathemaSharp.Learning/MathemaSharp.Learning.csproj" />
     <Project Path="libs/MathemaSharp.Neural/MathemaSharp.Neural.csproj" />
@@ -20,6 +21,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CommonCore.Language.Tests/CommonCore.Language.Tests.csproj" />
+    <Project Path="tests/MathemaSharp.Arrays.Tests/MathemaSharp.Arrays.Tests.csproj" />
     <Project Path="tests/Ecosystem.Validation.Tests/Ecosystem.Validation.Tests/Ecosystem.Validation.Tests.csproj" />
     <Project Path="tests/MathemaSharp.Core.Tests/MathemaSharp.Core.Tests.csproj" />
     <Project Path="tests/MathemaSharp.Cli.Tests/MathemaSharp.Cli.Tests.csproj" />

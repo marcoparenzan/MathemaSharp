@@ -1,5 +1,13 @@
 # MathemaSharp — Open points
 
+## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
+
+- Phases 2–7 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md).
+- No zero-copy conversion to `System.Numerics.Tensors.Tensor<T>` yet.
+- The test that fails on `double`, `float` or `Complex` outside the boundary list is not written.
+- BenchmarkDotNet 0.15.8 measures nothing on .NET 11 without `[InProcess]`, and exits 0: the older benchmarks are affected.
+- PySharp `OpenIoErrorTests.A_retry_loop_succeeds_once_the_other_handle_lets_go` can fail when the whole suite loads the machine.
+
 ## Current common-core step 2: lane kernels for reductions and scans (2026-11-02)
 
 New library `MathemaSharp.Kernels` 0.1.0-net11-preview.2 (BCL only, no dependency on Core or NDSharp; not packed, not in the feed).

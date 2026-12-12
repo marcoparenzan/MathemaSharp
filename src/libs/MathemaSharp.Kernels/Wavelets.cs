@@ -79,7 +79,7 @@ public static class WaveletTransform
             case "periodic": return x[Mod(i, n)];
             case "antisymmetric":
             {
-                int q = (int)Math.Floor((double)i / n);
+                int q = i >= 0 ? i / n : -((-i - 1) / n) - 1; // floor division
                 int r = i - q * n;
                 T v = (q & 1) == 0 ? x[r] : x[n - 1 - r];
                 return (q & 1) == 0 ? v : -v;

@@ -24,16 +24,17 @@ public static class Reductions
     }
 
     /// <summary>Sum of each lane, accumulated as <paramref name="method"/> says (see <see cref="SumMethod"/>); zero for an empty lane.
-    /// Integer types wrap or throw as the type's own addition does; <see cref="SumMethod.Compensated"/> is meant for floating-point types.</summary>
+    /// Integer types wrap or throw as the type's own addition does; <see cref="SumMethod.Compensated"/> is meant for real floating-point types
+    /// (for complex elements it compares moduli and is not exact component by component).</summary>
     public static void Sum<T>(ReadOnlySpan<T> src, Lane lane, Span<T> dst, NanPolicy nan = NanPolicy.Propagate, SumMethod method = SumMethod.Sequential)
-        where T : INumber<T>
+        where T : INumberBase<T>
     {
         Check(src, lane, dst);
         T[]? scratch = null;
         for (int l = 0; l < lane.Count; l++) dst[l] = SumLane(src, lane, lane.Start(l), nan, method, ref scratch, out _);
     }
 
-    static T SumLane<T>(ReadOnlySpan<T> src, Lane lane, int p0, NanPolicy nan, SumMethod method, ref T[]? scratch, out int count) where T : INumber<T>
+    static T SumLane<T>(ReadOnlySpan<T> src, Lane lane, int p0, NanPolicy nan, SumMethod method, ref T[]? scratch, out int count) where T : INumberBase<T>
     {
         count = 0;
         int p = p0;
@@ -60,13 +61,13 @@ public static class Reductions
             count++;
             if (method == SumMethod.Sequential) { s += x; continue; }
             T t = s + x;
-            if (T.IsFinite(t)) c += T.Abs(s) >= T.Abs(x) ? (s - t) + x : (x - t) + s;
+            if (T.IsFinite(t)) c += T.MaxMagnitude(s, x) == s ? (s - t) + x : (x - t) + s;
             s = t;
         }
         return method == SumMethod.Compensated && T.IsFinite(s) ? s + c : s;
     }
 
-    static T SequentialFromFirst<T>(ReadOnlySpan<T> x) where T : INumber<T>
+    static T SequentialFromFirst<T>(ReadOnlySpan<T> x) where T : INumberBase<T>
     {
         T s = x[0];
         for (int i = 1; i < x.Length; i++) s += x[i];
@@ -75,7 +76,7 @@ public static class Reductions
 
     /// <summary>NumPy's pairwise summation of a contiguous run (n ≥ 1): below 8 elements plain; up to 128 eight interleaved accumulators
     /// combined as ((r0+r1)+(r2+r3))+((r4+r5)+(r6+r7)); above, two halves, the first one a multiple of 8 long.</summary>
-    static T Pairwise<T>(ReadOnlySpan<T> x) where T : INumber<T>
+    static T Pairwise<T>(ReadOnlySpan<T> x) where T : INumberBase<T>
     {
         int n = x.Length;
         if (n < 8) return SequentialFromFirst(x);
@@ -118,7 +119,7 @@ public static class Reductions
 
     /// <summary>Product of each lane, plain left to right.</summary>
     public static void Product<T>(ReadOnlySpan<T> src, Lane lane, Span<T> dst, NanPolicy nan = NanPolicy.Propagate)
-        where T : INumber<T>
+        where T : INumberBase<T>
     {
         Check(src, lane, dst);
         for (int l = 0; l < lane.Count; l++)

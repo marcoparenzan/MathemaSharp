@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>The n-dimensional array of the Science suite: NDArray&lt;T&gt; over a shared buffer with shape, signed or zero strides and offset. Views, slicing, broadcasting, elementwise operations, reductions and matrix products, constrained by the Generic Math interfaces. NDSharp puts NumPy semantics and runtime dtypes on top of it.</Description>
+    <Version>0.1.0-net11-preview.1</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MathemaSharp.Kernels/MathemaSharp.Kernels.csproj" />
+  </ItemGroup>
+</Project>

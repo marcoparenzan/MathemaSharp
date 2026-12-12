@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../libs/MathemaSharp.Arrays/MathemaSharp.Arrays.csproj" />
+    <None Update="complex-numpy.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

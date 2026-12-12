@@ -113,3 +113,28 @@ So: use it for add, subtract and multiply after checking the bits; not for trans
 **Finding.** BenchmarkDotNet 0.15.8 does not know the .NET 11 runtime for out-of-process runs: it prints "GetRuntimeVersion not
 implemented", measures nothing and still exits 0. The existing benchmarks of the project are affected too (not fixed here). The new
 cases use `[InProcess]`.
+
+**Written.** `MathemaSharp.Arrays` 0.1.0-net11-preview.1: `NDArray<T>`, selectors and views, broadcasting, elementwise operations and
+functions, reductions and running totals, matrix product, concatenate and stack. `MathemaSharp.Kernels` to preview.4.
+
+**Kernels made generic** (their row of the Generic Math table): Fourier transform, twiddles, frequencies, complex sort, argsort and binary
+search on `Complex<T>`; quantile positions in their own type; `Sum` and `Product` on `INumberBase<T>`; a floor division in the wavelets that
+went through `double`. The members on `System.Numerics.Complex` and the quantile overload with `double` probabilities forward and compute
+nothing. Proof that nothing moved: 24 064 lines of FFT, quantile and complex-order results, bit for bit identical before and after
+(program in `D:\Dev\BuildArtifacts\tmp\arrays-kernels`), and the 126 fingerprints of phase 0.
+
+**Decision.** The operators of `NDArray<T>` are those of the element type. NumPy's complex product and quotient are the operators
+`FusedComplexMultiplyOperator` and `FusedComplexDivideOperator`, which NDSharp will ask for. Frozen NumPy values (1200 pairs, with
+infinities, NaN, signed zeros and overflow) match bit for bit in both precisions.
+
+**Performance.** [ops/arrays-baseline/phase1-typed.md](ops/arrays-baseline/phase1-typed.md).
+
+**Tests.** MathemaSharp solution 1037 passed, 0 failed (new: Arrays 33, Kernels +6); NDSharp all passed; MatSharp 337 passed; PySharp
+kernel 8 passed, PySharp 1717 passed, **1 failed**, 13 skipped. The failure,
+`OpenIoErrorTests.A_retry_loop_succeeds_once_the_other_handle_lets_go`, passed three times out of three alone: it waits for a file that a
+pool thread releases after 300 ms, probably late under the load of the whole suite. Not related to the kernels; the test is fragile.
+The ecosystem gate has not been rerun in this phase.
+
+**Left open.**
+- Zero-copy conversion to the `Tensor<T>` of .NET: not written. It adds a package dependency and nothing consumes it yet.
+- `ArrayView<T>` and the old `NDArray<T>` of NDSharp still exist (phase 2).

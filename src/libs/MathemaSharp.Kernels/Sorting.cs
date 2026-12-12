@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Marco Parenzan
 // Licensed under the MIT License. See the LICENSE file in the project root.
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 namespace MathemaSharp.Kernels;
 
@@ -38,11 +39,11 @@ public static class Sorting
     }
 
     /// <summary>NumPy's complex order, ascending.</summary>
-    readonly struct ComplexAscending : IComparer<Complex>
+    readonly struct ComplexAscending<T> : IComparer<Complex<T>> where T : IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
-        static int Rank(Complex z) => (double.IsNaN(z.Real) ? 2 : 0) + (double.IsNaN(z.Imaginary) ? 1 : 0);
+        static int Rank(Complex<T> z) => (T.IsNaN(z.Real) ? 2 : 0) + (T.IsNaN(z.Imaginary) ? 1 : 0);
 
-        public int Compare(Complex x, Complex y)
+        public int Compare(Complex<T> x, Complex<T> y)
         {
             int rx = Rank(x), ry = Rank(y);
             if (rx != ry) return rx < ry ? -1 : 1;
@@ -58,9 +59,9 @@ public static class Sorting
         }
     }
 
-    readonly struct ComplexDescending : IComparer<Complex>
+    readonly struct ComplexDescending<T> : IComparer<Complex<T>> where T : IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
-        public int Compare(Complex x, Complex y) => default(ComplexAscending).Compare(y, x);
+        public int Compare(Complex<T> x, Complex<T> y) => default(ComplexAscending<T>).Compare(y, x);
     }
 
     static void Check<T>(ReadOnlySpan<T> src, Lane lane, int dstLength, bool dstOverlapsSrc, string dstName)
@@ -82,11 +83,16 @@ public static class Sorting
     }
 
     /// <summary>As <see cref="Sort{T}"/> for complex numbers, in NumPy's lexicographic order.</summary>
-    public static void SortComplex(ReadOnlySpan<Complex> src, Lane lane, Span<Complex> dst, SortDirection direction = SortDirection.Ascending)
+    public static void SortComplex<T>(ReadOnlySpan<Complex<T>> src, Lane lane, Span<Complex<T>> dst, SortDirection direction = SortDirection.Ascending)
+        where T : IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
-        if (direction == SortDirection.Ascending) SortCore(src, lane, dst, default(ComplexAscending));
-        else SortCore(src, lane, dst, default(ComplexDescending));
+        if (direction == SortDirection.Ascending) SortCore(src, lane, dst, default(ComplexAscending<T>));
+        else SortCore(src, lane, dst, default(ComplexDescending<T>));
     }
+
+    /// <summary>For <see cref="Complex"/>, the double-only complex type of .NET: forwards with <c>T = double</c>.</summary>
+    public static void SortComplex(ReadOnlySpan<Complex> src, Lane lane, Span<Complex> dst, SortDirection direction = SortDirection.Ascending)
+        => SortComplex<double>(MemoryMarshal.Cast<Complex, Complex<double>>(src), lane, MemoryMarshal.Cast<Complex, Complex<double>>(dst), direction);
 
     static void SortCore<T, TC>(ReadOnlySpan<T> src, Lane lane, Span<T> dst, TC comparer) where TC : IComparer<T>
     {
@@ -121,11 +127,15 @@ public static class Sorting
     }
 
     /// <summary>As <see cref="ArgSort{T}"/> for complex numbers, in NumPy's lexicographic order.</summary>
-    public static void ArgSortComplex(ReadOnlySpan<Complex> src, Lane lane, Span<int> dst, SortDirection direction = SortDirection.Ascending)
+    public static void ArgSortComplex<T>(ReadOnlySpan<Complex<T>> src, Lane lane, Span<int> dst, SortDirection direction = SortDirection.Ascending)
+        where T : IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
-        if (direction == SortDirection.Ascending) ArgSortCore(src, lane, dst, default(ComplexAscending));
-        else ArgSortCore(src, lane, dst, default(ComplexDescending));
+        if (direction == SortDirection.Ascending) ArgSortCore(src, lane, dst, default(ComplexAscending<T>));
+        else ArgSortCore(src, lane, dst, default(ComplexDescending<T>));
     }
+
+    public static void ArgSortComplex(ReadOnlySpan<Complex> src, Lane lane, Span<int> dst, SortDirection direction = SortDirection.Ascending)
+        => ArgSortComplex<double>(MemoryMarshal.Cast<Complex, Complex<double>>(src), lane, dst, direction);
 
     static void ArgSortCore<T, TC>(ReadOnlySpan<T> src, Lane lane, Span<int> dst, TC comparer) where TC : IComparer<T>
     {
@@ -154,8 +164,12 @@ public static class Sorting
         => SearchCore(sorted, values, result, side, default(Ascending<T>));
 
     /// <summary>As <see cref="SearchSorted{T}"/> for complex numbers, in NumPy's lexicographic order.</summary>
+    public static void SearchSortedComplex<T>(ReadOnlySpan<Complex<T>> sorted, ReadOnlySpan<Complex<T>> values, Span<int> result, SearchSide side = SearchSide.Left)
+        where T : IFloatingPointIeee754<T>, IMinMaxValue<T>
+        => SearchCore(sorted, values, result, side, default(ComplexAscending<T>));
+
     public static void SearchSortedComplex(ReadOnlySpan<Complex> sorted, ReadOnlySpan<Complex> values, Span<int> result, SearchSide side = SearchSide.Left)
-        => SearchCore(sorted, values, result, side, default(ComplexAscending));
+        => SearchSortedComplex<double>(MemoryMarshal.Cast<Complex, Complex<double>>(sorted), MemoryMarshal.Cast<Complex, Complex<double>>(values), result, side);
 
     static void SearchCore<T, TC>(ReadOnlySpan<T> sorted, ReadOnlySpan<T> values, Span<int> result, SearchSide side, TC comparer) where TC : IComparer<T>
     {

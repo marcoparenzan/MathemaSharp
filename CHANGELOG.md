@@ -27,6 +27,13 @@ Reconstructed log of the work documented in MathemaSharp and in the linked repos
 
 The green complete gate is documented in `D:\Dev\BuildArtifacts\ecosystem-validation\20261027-223603`. It must not be presented as a verification of the working tree following the preparation of the second notebook.
 
+## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
+
+- New `MathemaSharp.Arrays` 0.1.0-net11-preview.1.
+- `MathemaSharp.Kernels` preview.4: Fourier transform and complex order generic over `Complex<T>`; quantile positions of any floating type;
+  `Sum` and `Product` for any `INumberBase<T>`. Existing results unchanged, bit for bit.
+- Tests: MathemaSharp 1037 passed, 0 failed. PySharp had one load-dependent failure that passes alone.
+
 ## Neural networks, BPE, reinforcement learning, vector search (2026-12-12)
 
 New `MathemaSharp.Neural`; `Learning` preview.2 (BPE, Q-learning, HNSW); `Kernels` preview.3 (SIMD and parallel `MatMul`, same bits); notebooks `Learning/03` to `08`. PyTorch and Hugging Face references. Solution tests: 998 passed, zero failed.

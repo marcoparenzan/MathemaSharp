@@ -15,6 +15,11 @@
 
 A family of mathematics libraries based on Generic Math. The brand is written **MàthemaSharp**, with a grave accent on the first a; packages, assemblies and namespaces use **MathemaSharp** without the accent.
 
+## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
+
+`MathemaSharp.Arrays`: `NDArray<T>`, an n-dimensional array generic over the Generic Math interfaces, with views (including reversed ones),
+broadcasting, elementwise operations, reductions and matrix products. See [ARRAYS-PLAN.md](ARRAYS-PLAN.md) and [USAGE.md](USAGE.md).
+
 ## Current independent binary power/logarithm corpus
 
 Pow and Log(x,base) now have 78 finite exact-input binary64 mpmath references,

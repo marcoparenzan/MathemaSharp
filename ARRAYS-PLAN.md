@@ -1,6 +1,6 @@
 # One array, two faces — plan
 
-Status: **phase 0 done** (2026-12-12). No source file of a library has been changed. Diary: [ARRAYS-LOG.md](ARRAYS-LOG.md).
+Status: **phases 0 and 1 done** (2026-12-12), on branch `agent/arrays-20261212`, not merged. Diary: [ARRAYS-LOG.md](ARRAYS-LOG.md).
 
 ## Rules for this work
 
@@ -81,6 +81,7 @@ Every computation is generic over the Generic Math interfaces. `double`, `float`
 | Values of an interpreted language (Python `float`, MATLAB class `double`) | the language defines the type |
 | Calls into external libraries (OpenCV, Skia, TorchSharp) and .NET date and time types | their signatures define the type |
 | Facades for hosts that cannot call generic methods (`TimeSeries/Interop.cs`) | one line each, delegating to the generic code with `T = double` |
+| `System.Numerics.Complex`, the `double`-only complex type of .NET (NDSharp `complex128`); `double` probabilities of quantiles, which is what NumPy and MATLAB use | members that forward to the generic code with `T = double` |
 | Device coordinates in drawing, after all data have been processed | pixels |
 
 A boundary converts and calls; it computes nothing. Measured constants written as literals (wavelet filters, physical constants) keep the precision they were published with, also in `Decimal128`.
@@ -93,7 +94,7 @@ Lines outside comments that mention `double`, `float` or the non-generic `Comple
 
 | Project | Lines | Known work | Phase |
 |---|---|---|---|
-| `Kernels` | 63 | FFT on `Complex` of `double` only; quantile positions in `double` | 1 |
+| `Kernels` | 63 | done: FFT and complex order on `Complex<T>`, quantile positions in their own type | 1 ✓ |
 | `LinearAlgebra` | 84 | general eigenvalues on `Complex` of `double` only, to `Complex<T>` | 4 |
 | `Neural` | 50 | data as `double[]` and `double[][]` (diffusion, policy gradient); hyperparameters in `double` | 3 |
 | `Learning` | 29 | `ReinforcementLearning`: transitions, rewards and values in `double` | 4 |
@@ -142,7 +143,7 @@ The direction between repositories does not change: NDSharp depends on MathemaSh
 Each phase ends with all tests of the touched repositories green, no new warnings, and its rows of the Generic Math table closed.
 
 - [x] **0 · Baseline and full inventory.** Read what is listed as not classified. Record test counts, gate report, benchmarks (elementwise, reductions, matrix product, small arrays, `Tensor<T>` training step, `TensorPrimitives` against the present loops) and result fingerprints. Check `Complex<float>` for `complex64`.
-- [ ] **1 · `MathemaSharp.Arrays`.** Container, views, broadcasting, walker, elementwise, reductions, products. Tests in `float`, `double`, `Decimal128`, `Complex`, `bool`, `long`; property tests over strides against a naive reference.
+- [x] **1 · `MathemaSharp.Arrays`.** Container, views, broadcasting, walker, elementwise, reductions, products. Tests in `float`, `double`, `Decimal128`, `Complex`, `bool`, `long`; property tests over strides against a naive reference.
 - [ ] **2 · Retire the old typed types.** `ArrayView<T>` and `NDArray<T>` of NDSharp replaced; bridges in `NDSharp.Mathema`, PySharp and MatSharp updated.
 - [ ] **3 · Neural on Arrays.** Same PyTorch references and finite differences; new references for the broadcasting cases that are new.
 - [ ] **4 · `T[,]` leaves the public APIs:** LinearAlgebra and Learning first, then TimeSeries, Quantum, Geometry (contours), and Fluids last, against its benchmarks.
