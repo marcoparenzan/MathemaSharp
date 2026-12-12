@@ -19,8 +19,8 @@ public class TorchOracleTests
 
     static double[] Numbers(JsonElement e) => e.GetProperty("data").EnumerateArray().Select(v => v.GetDouble()).ToArray();
     static int[] Ints(JsonElement e) => e.EnumerateArray().Select(v => v.GetInt32()).ToArray();
-    static Tensor<double> Read(JsonElement e, bool parameter) =>
-        parameter ? Tensor<double>.Parameter(Numbers(e), Ints(e.GetProperty("shape"))) : Tensor<double>.From(Numbers(e), Ints(e.GetProperty("shape")));
+    static Variable<double> Read(JsonElement e, bool parameter) =>
+        parameter ? Variable<double>.Parameter(Numbers(e), Ints(e.GetProperty("shape"))) : Variable<double>.From(Numbers(e), Ints(e.GetProperty("shape")));
 
     static void Close(double[] expected, double[] actual, string what)
     {
@@ -40,12 +40,12 @@ public class TorchOracleTests
         if (name is "adam" or "sgd-momentum") { Optimize(name, args, inputs, grads); return; }
 
         var x = inputs.Select(e => Read(e, true)).ToArray();
-        Tensor<double> y = name switch
+        Variable<double> y = name switch
         {
-            "add" => x[0] + x[1],
-            "subtract" => x[0] - x[1],
-            "multiply" => x[0] * x[1],
-            "matmul" or "matmul-shared" or "matmul-batched" => x[0].MatMul(x[1]),
+            "add" or "add-broadcast-both" => x[0] + x[1],
+            "subtract" or "subtract-broadcast-left" => x[0] - x[1],
+            "multiply" or "multiply-broadcast-both" => x[0] * x[1],
+            "matmul" or "matmul-shared" or "matmul-batched" or "matmul-broadcast" => x[0].MatMul(x[1]),
             "relu" => x[0].Relu(),
             "tanh" => x[0].Tanh(),
             "sigmoid" => x[0].Sigmoid(),
@@ -65,23 +65,23 @@ public class TorchOracleTests
             "mean" => x[0].Mean(),
             _ => throw new InvalidOperationException(name),
         };
-        Close(Numbers(c.GetProperty("output")), y.Data, name + " output");
+        Close(Numbers(c.GetProperty("output")), y.Value.ToArray(), name + " output");
         y.Multiply(Read(c.GetProperty("weight"), false)).Sum().Backward();
-        for (int k = 0; k < x.Length; k++) Close(Numbers(grads[k]), x[k].Grad, $"{name} gradient {k}");
+        for (int k = 0; k < x.Length; k++) Close(Numbers(grads[k]), x[k].Grad.ToArray(), $"{name} gradient {k}");
     }
 
     static void Optimize(string name, JsonElement args, JsonElement[] inputs, JsonElement[] expected)
     {
-        Tensor<double> x = Read(inputs[0], false), y = Read(inputs[1], false), w = Read(inputs[2], true), b = Read(inputs[3], true);
+        Variable<double> x = Read(inputs[0], false), y = Read(inputs[1], false), w = Read(inputs[2], true), b = Read(inputs[3], true);
         double rate = args.GetProperty("rate").GetDouble();
-        Optimizer<double> optimizer = name == "adam" ? new Adam<double>([w, b], rate) : new Sgd<double>([w, b], rate, args.GetProperty("momentum").GetDouble());
+        Optimizer<double> optimizer = name == "adam" ? new Adam<double>([w, b]) { Rate = rate } : new Sgd<double>([w, b], rate) { Momentum = args.GetProperty("momentum").GetDouble() };
         for (int step = 0; step < args.GetProperty("steps").GetInt32(); step++)
         {
             optimizer.ZeroGrad();
             (x.MatMul(w) + b).MeanSquaredError(y).Backward();
             optimizer.Step();
         }
-        Close(Numbers(expected[0]), w.Data, "weight");
-        Close(Numbers(expected[1]), b.Data, "bias");
+        Close(Numbers(expected[0]), w.Value.ToArray(), "weight");
+        Close(Numbers(expected[1]), b.Value.ToArray(), "bias");
     }
 }

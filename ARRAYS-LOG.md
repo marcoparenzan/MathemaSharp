@@ -158,3 +158,25 @@ thread. Three solution runs, all passed.
 
 **Tests.** NDSharp 862, PySharp 1726 (14 skipped), MatSharp 337, all passed; 126 fingerprints identical. Ecosystem gate, second run: 36 of 37
 steps; `navier-web-ui` failed to see its web server start, had passed in the first run and passes alone. No full run with 37 of 37 yet.
+
+## Phase 3 (2026-12-13)
+
+**Done.** `MathemaSharp.Neural` is on `MathemaSharp.Arrays` (0.2.0-net11-preview.1). `Tensor<T>` is `Variable<T>`, which holds an `NDArray<T>`.
+Broadcasting is complete, with `NDArray.SumTo` to take gradients back; the batch dimensions of `MatMul` broadcast. Data and hyperparameters are
+generic. `CartPole<T>`, `IEnvironment<T>`, `DiffusionOptions<T>`, `PolicyGradientOptions<T>`; optimiser settings are properties.
+
+**Checks.** The 26 PyTorch cases are unchanged and 4 new ones cover the new broadcasting (add, subtract, multiply, batched matmul); finite
+differences in addition. The expected values of the existing tests did not change.
+
+**Allocations.** The first port doubled the speed of a training step but allocated 160 kB instead of 107: the gradient of a matrix product made
+a transposed copy and a temporary result. `Kernels.Products.AddMatMulTransposedRight` and `...Left` add into the gradient, in the same order of
+sums. BenchmarkDotNet, `TrainStep`: 107.5 µs, 113 kB (before the phase: 286 µs, 107 kB): 5 % more memory, inside the threshold.
+
+**Results that moved.** Starting values and noise are now computed in `T`, so `float` runs differ from before in the last bits; the two Neural
+fingerprints of phase 0 changed for that reason, the other 124 did not. Notebooks 03–07 run again: 03, 04 and 05 print what they printed;
+06 has one seed at 499.52 steps instead of 500; 07 goes from 47 % to 48 % at 3 000 steps.
+
+**Found on the way.** Notebook 07 claimed 81 % after 8 000 steps. The code of before this phase, built apart and run, gives 71 %, as the new one
+does: the figure was wrong already, and is corrected.
+
+**Tests.** MathemaSharp solution 1054 passed, 0 failed.

@@ -7,9 +7,9 @@ namespace MathemaSharp.Neural;
 /// <summary>Moves the parameters against their gradients. Call <see cref="ZeroGrad"/>, run the model, call <c>Backward</c>, then <see cref="Step"/>.</summary>
 public abstract class Optimizer<T> where T : IFloatingPointIeee754<T>
 {
-    protected readonly Tensor<T>[] Parameters;
+    protected readonly Variable<T>[] Parameters;
 
-    private protected Optimizer(IEnumerable<Tensor<T>> parameters)
+    private protected Optimizer(IEnumerable<Variable<T>> parameters)
     {
         Parameters = parameters.ToArray();
         if (Parameters.Length == 0 || Parameters.Any(p => !p.RequiresGrad)) throw new ArgumentException("Parameters that require a gradient are expected.", nameof(parameters));
@@ -23,22 +23,24 @@ public abstract class Optimizer<T> where T : IFloatingPointIeee754<T>
 /// <summary>Gradient descent with optional momentum: v ← μv + g, w ← w − ηv.</summary>
 public sealed class Sgd<T> : Optimizer<T> where T : IFloatingPointIeee754<T>
 {
-    readonly T rate, momentum;
+    readonly T rate;
     readonly T[][] velocity;
 
-    public Sgd(IEnumerable<Tensor<T>> parameters, T rate, T? momentum = default) : base(parameters)
+    public Sgd(IEnumerable<Variable<T>> parameters, T rate) : base(parameters)
     {
         this.rate = rate;
-        this.momentum = momentum ?? T.Zero;
-        velocity = Parameters.Select(p => Enumerable.Repeat(T.Zero, p.Length).ToArray()).ToArray();
+        velocity = Parameters.Select(p => Enumerable.Repeat(T.Zero, p.Size).ToArray()).ToArray();
     }
+
+    /// <summary>μ, the share of the previous step that is kept.</summary>
+    public T Momentum { get; init; } = T.Zero;
 
     public override void Step()
     {
         for (int n = 0; n < Parameters.Length; n++)
         {
-            T[] w = Parameters[n].Data, g = Parameters[n].Grad, v = velocity[n];
-            for (int i = 0; i < w.Length; i++) { v[i] = momentum * v[i] + g[i]; w[i] -= rate * v[i]; }
+            Span<T> w = Parameters[n].Value.AsSpan(), g = Parameters[n].Grad.AsSpan(), v = velocity[n];
+            for (int i = 0; i < w.Length; i++) { v[i] = Momentum * v[i] + g[i]; w[i] -= rate * v[i]; }
         }
     }
 }
@@ -46,24 +48,28 @@ public sealed class Sgd<T> : Optimizer<T> where T : IFloatingPointIeee754<T>
 /// <summary>Adam (Kingma and Ba, 2015) with bias correction: each parameter gets a step adapted to the history of its gradient.</summary>
 public sealed class Adam<T> : Optimizer<T> where T : IFloatingPointIeee754<T>
 {
-    readonly T rate, beta1, beta2, epsilon;
     readonly T[][] mean, square;
     T power1 = T.One, power2 = T.One;
 
-    public Adam(IEnumerable<Tensor<T>> parameters, double rate = 1e-3, double beta1 = 0.9, double beta2 = 0.999, double epsilon = 1e-8) : base(parameters)
+    public Adam(IEnumerable<Variable<T>> parameters) : base(parameters)
     {
-        this.rate = T.CreateChecked(rate); this.beta1 = T.CreateChecked(beta1); this.beta2 = T.CreateChecked(beta2); this.epsilon = T.CreateChecked(epsilon);
-        mean = Parameters.Select(p => Enumerable.Repeat(T.Zero, p.Length).ToArray()).ToArray();
-        square = Parameters.Select(p => Enumerable.Repeat(T.Zero, p.Length).ToArray()).ToArray();
+        mean = Parameters.Select(p => Enumerable.Repeat(T.Zero, p.Size).ToArray()).ToArray();
+        square = Parameters.Select(p => Enumerable.Repeat(T.Zero, p.Size).ToArray()).ToArray();
     }
+
+    public T Rate { get; init; } = T.CreateChecked(1e-3);
+    public T Beta1 { get; init; } = T.CreateChecked(0.9);
+    public T Beta2 { get; init; } = T.CreateChecked(0.999);
+    public T Epsilon { get; init; } = T.CreateChecked(1e-8);
 
     public override void Step()
     {
+        T rate = Rate, beta1 = Beta1, beta2 = Beta2, epsilon = Epsilon;
         power1 *= beta1;
         power2 *= beta2;
         for (int n = 0; n < Parameters.Length; n++)
         {
-            T[] w = Parameters[n].Data, g = Parameters[n].Grad, m = mean[n], s = square[n];
+            Span<T> w = Parameters[n].Value.AsSpan(), g = Parameters[n].Grad.AsSpan(), m = mean[n], s = square[n];
             for (int i = 0; i < w.Length; i++)
             {
                 m[i] = beta1 * m[i] + (T.One - beta1) * g[i];

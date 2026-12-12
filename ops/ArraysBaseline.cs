@@ -9,7 +9,7 @@
 #:project ../src/libs/MathemaSharp.Neural/MathemaSharp.Neural.csproj
 using System.Diagnostics;
 using System.Numerics;
-using TensorPrimitives = System.Numerics.Tensors.TensorPrimitives; // the whole namespace clashes with Neural.Tensor<T>
+using TensorPrimitives = System.Numerics.Tensors.TensorPrimitives; // only this type is needed from the namespace
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -99,15 +99,15 @@ var optimizer = new Adam<float>(net.Parameters);
 float TrainStep()
 {
     optimizer.ZeroGrad();
-    var loss = net.Forward(Tensor<float>.From(inputs, 64, 8)).MeanSquaredError(Tensor<float>.From(targets, 64, 2));
+    var loss = net.Forward(Variable<float>.From(inputs, 64, 8)).MeanSquaredError(Variable<float>.From(targets, 64, 2));
     loss.Backward();
     optimizer.Step();
     return loss.Item;
 }
 for (var i = 0; i < 50; i++) TrainStep();
-prints.Add($"neural perceptron, 50 Adam steps: {Hash(MemoryMarshal.AsBytes<float>(net.Parameters.SelectMany(p => p.Data).ToArray()))}");
+prints.Add($"neural perceptron, 50 Adam steps: {Hash(MemoryMarshal.AsBytes<float>(net.Parameters.SelectMany(p => p.Value.ToArray()).ToArray()))}");
 var gpt = new TinyGpt<float>(new GptOptions(Vocabulary: 20, Seed: 3));
-prints.Add($"neural tiny gpt, forward: {Hash(MemoryMarshal.AsBytes<float>(gpt.Forward([[1, 2, 3, 4, 5, 6, 7, 8]]).Data))}");
+prints.Add($"neural tiny gpt, forward: {Hash(MemoryMarshal.AsBytes<float>(gpt.Forward([[1, 2, 3, 4, 5, 6, 7, 8]]).Value.ToArray()))}");
 
 // ---------------------------------------------------------------- timings
 void Time(string name, int inner, Action action)

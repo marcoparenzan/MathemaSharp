@@ -83,6 +83,12 @@ def optimizer(name, make, **args):
 optimizer('adam', lambda p: torch.optim.Adam(p, lr=0.05), rate=0.05, steps=12)
 optimizer('sgd-momentum', lambda p: torch.optim.SGD(p, lr=0.1, momentum=0.9), rate=0.1, momentum=0.9, steps=12)
 
+# broadcasting of both operands, and of the batch dimensions of a product; appended last so that the values above do not move
+case('add-broadcast-both', [r(2, 1, 4), r(3, 1)], lambda a, b: a + b)
+case('subtract-broadcast-left', [r(4), r(3, 4)], lambda a, b: a - b)
+case('multiply-broadcast-both', [r(3, 1), r(1, 4)], lambda a, b: a * b)
+case('matmul-broadcast', [r(2, 1, 3, 4), r(3, 4, 5)], lambda a, b: a @ b)
+
 path = pathlib.Path('src/tests/MathemaSharp.Neural.Tests/Fixtures/neural-oracle.json')
 path.parent.mkdir(parents=True, exist_ok=True)
 path.write_text(json.dumps(dict(generator='ops/GenerateNeuralOracle.py', torch=torch.__version__, cases=cases), separators=(',', ':')) + '\n',

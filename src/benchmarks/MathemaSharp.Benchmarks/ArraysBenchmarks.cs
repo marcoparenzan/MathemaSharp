@@ -48,7 +48,7 @@ public class ArraysBenchmarks
     public float TrainStep()
     {
         optimizer.ZeroGrad();
-        var loss = net.Forward(Tensor<float>.From(inputs, 64, 8)).MeanSquaredError(Tensor<float>.From(targets, 64, 2));
+        var loss = net.Forward(Variable<float>.From(inputs, 64, 8)).MeanSquaredError(Variable<float>.From(targets, 64, 2));
         loss.Backward();
         optimizer.Step();
         return loss.Item;

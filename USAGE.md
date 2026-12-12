@@ -1157,9 +1157,9 @@ Source only for now, unless the local feed is used (`MathemaSharp.Learning`, `Ma
 ```csharp
 using MathemaSharp.Neural;
 
-var x = Tensor<float>.From([0, 0, 0, 1, 1, 0, 1, 1], 4, 2);          // exclusive or
+var x = Variable<float>.From([0, 0, 0, 1, 1, 0, 1, 1], 4, 2);        // exclusive or
 var net = new Perceptron<float>(new Random(3), 2, 8, 2);
-var adam = new Adam<float>(net.Parameters, 0.05);
+var adam = new Adam<float>(net.Parameters) { Rate = 0.05f };
 for (int step = 0; step < 200; step++)
 {
     adam.ZeroGrad();
@@ -1168,9 +1168,12 @@ for (int step = 0; step < 200; step++)
 }
 ```
 
+A `Variable<T>` holds an `NDArray<T>` (`Value`) and its gradient (`Grad`), both from `MathemaSharp.Arrays`; operands broadcast as in NumPy.
+Data and hyperparameters are of the element type `T`: rates and discounts are properties (`Rate`, `Momentum`, `LearningRate`, `Discount`).
+
 - **Images:** `Convolution2d`, `MaxPool2d` on [batch, channels, height, width] (notebook 04).
 - **Text:** `BpeTokenizer.Train(corpus, size)`, then `new TinyGpt<float>(new(tokenizer.Vocabulary.Count))` (notebook 05).
-- **Generation:** `new Diffusion<float>(new(Dimension: 2))`, `Loss(data, batch)`, `Sample(count)` (notebook 07).
+- **Generation:** `new Diffusion<float>(new(Dimension: 2))`, `Loss(data, batch)` with `data` an `NDArray<float>` [count, 2], `Sample(count)` returning the same shape (notebook 07).
 
 ```csharp
 using MathemaSharp.Learning;

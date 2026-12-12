@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Small neural networks in Generic Math (float, double, Half, Decimal32/64/128): a tensor with reverse-mode differentiation, dense, convolution, embedding, attention and normalisation layers, SGD and Adam, a tiny GPT, a denoising diffusion model and REINFORCE. For learning and for small problems: CPU only, no native library.</Description>
-    <Version>0.1.0-net11-preview.1</Version>
+    <Description>Small neural networks in Generic Math (float, double, Half, Decimal32/64/128): variables over MathemaSharp.Arrays with reverse-mode differentiation and full broadcasting, dense, convolution, embedding, attention and normalisation layers, SGD and Adam, a tiny GPT, a denoising diffusion model and REINFORCE. For learning and for small problems: CPU only, no native library.</Description>
+    <Version>0.2.0-net11-preview.1</Version>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../MathemaSharp.Arrays/MathemaSharp.Arrays.csproj" />
     <ProjectReference Include="../MathemaSharp.Kernels/MathemaSharp.Kernels.csproj" />
   </ItemGroup>
 </Project>

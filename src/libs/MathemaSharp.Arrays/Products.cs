@@ -28,6 +28,9 @@ public static class ArrayProducts
         {
             var (x, xStep) = Stacked(left, batch, m, k);
             var (y, yStep) = Stacked(right, batch, k, n);
+            // One matrix on the right for every batch on the left: one product over all the rows. Each row is computed exactly as before,
+            // and a large total can then be shared among threads.
+            if (yStep == 0 && xStep != 0) { m = checked(m * batches); batches = 1; size = result.Length; }
             if (batches == 1 && (long)m * k * n >= ParallelThreshold)
                 Kernels.Products.MatMulParallel(x, y, result, m, k, n);
             else
@@ -35,7 +38,7 @@ public static class ArrayProducts
                     Kernels.Products.MatMul<T>(x.AsSpan(i * xStep, m * k), y.AsSpan(i * yStep, k * n), result.AsSpan(i * size, size), m, k, n);
         }
         var shape = new List<int>(batch);
-        if (!row) shape.Add(m);
+        if (!row) shape.Add(left.Shape[^2]);
         if (!column) shape.Add(n);
         return NDArray<T>.Owning(result, [.. shape]);
     }

@@ -104,4 +104,26 @@ public class ReductionTests
     [Fact] public void Sums_long() => SumsAndProducts(r => (long)r.Next(-3, 4));
     [Fact] public void Sums_decimal128() => SumsAndProducts(r => (Decimal128)r.Next(-3, 4));
     [Fact] public void Sums_complex() => SumsAndProducts(r => new Complex(r.Next(-3, 4), r.Next(-3, 4)));
+
+    [Fact]
+    public void SumTo_undoes_broadcasting()
+    {
+        var random = new Random(13);
+        for (int trial = 0; trial < 1000; trial++)
+        {
+            var shape = Reference.RandomShape(random);
+            var small = Reference.Partner(random, shape);
+            var a = Reference.RandomView(random, shape, r => r.Next(-9, 9));
+            var expected = NDArray<int>.Zeros(small);
+            foreach (var index in Reference.Indices(shape))
+            {
+                var own = small.Select((n, i) => n == 1 ? 0 : index[index.Length - small.Length + i]).ToArray();
+                expected[own] += a[index];
+            }
+            var sum = a.SumTo(small);
+            Assert.Equal(small, sum.Shape.ToArray());
+            Assert.Equal(expected.ToArray(), sum.ToArray());
+        }
+        Assert.Throws<ArgumentException>(() => NDArray<int>.Zeros(2, 3).SumTo([2]));
+    }
 }

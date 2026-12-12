@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Marco Parenzan
 // Licensed under the MIT License. See the LICENSE file in the project root.
+using System.Buffers;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace MathemaSharp.Kernels;
 
@@ -46,6 +48,43 @@ public static class Products
         if (ReferenceEquals(c, a) || ReferenceEquals(c, b)) throw new ArgumentException("c must not be one of the inputs.", nameof(c));
         Parallel.For(0, m, new ParallelOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism },
             i => MatMul<T>(a.AsSpan(i * k, k), b, c.AsSpan(i * n, n), 1, k, n));
+    }
+
+    /// <summary><c>c += a · bᵀ</c> for <paramref name="a"/> <paramref name="m"/> × <paramref name="n"/>, <paramref name="b"/> <paramref name="k"/> × <paramref name="n"/> and
+    /// <paramref name="c"/> <paramref name="m"/> × <paramref name="k"/>: what a matrix product gives back to its left operand. The terms of each element are added in the order of
+    /// <c>n</c>, so into a zero <paramref name="c"/> the bits are those of <see cref="MatMul{T}"/> with the transpose of <paramref name="b"/>. The transpose lives in a pooled
+    /// buffer: nothing is allocated. <paramref name="c"/> must not overlap the inputs.</summary>
+    public static void AddMatMulTransposedRight<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> c, int m, int n, int k) where T : INumberBase<T>
+    {
+        CheckAdd(a, (long)m * n, b, (long)k * n, c, (long)m * k, m, n, k);
+        if ((long)m * n * k == 0) return;
+        var rented = ArrayPool<T>.Shared.Rent(checked(n * k));
+        for (int p = 0; p < k; p++)
+            for (int j = 0; j < n; j++) rented[j * k + p] = b[p * n + j];
+        for (int i = 0; i < m; i++)
+            for (int j = 0; j < n; j++)
+                AddScaled(a[i * n + j], rented.AsSpan(j * k, k), c.Slice(i * k, k));
+        ArrayPool<T>.Shared.Return(rented, RuntimeHelpers.IsReferenceOrContainsReferences<T>());
+    }
+
+    /// <summary><c>c += aᵀ · b</c> for <paramref name="a"/> <paramref name="m"/> × <paramref name="k"/>, <paramref name="b"/> <paramref name="m"/> × <paramref name="n"/> and
+    /// <paramref name="c"/> <paramref name="k"/> × <paramref name="n"/>: what a matrix product gives back to its right operand. The terms of each element are added in the order
+    /// of <c>m</c>. Nothing is allocated. <paramref name="c"/> must not overlap the inputs.</summary>
+    public static void AddMatMulTransposedLeft<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> c, int m, int k, int n) where T : INumberBase<T>
+    {
+        CheckAdd(a, (long)m * k, b, (long)m * n, c, (long)k * n, m, k, n);
+        for (int i = 0; i < m; i++)
+            for (int p = 0; p < k; p++)
+                AddScaled(a[i * k + p], b.Slice(i * n, n), c.Slice(p * n, n));
+    }
+
+    static void CheckAdd<T>(ReadOnlySpan<T> a, long al, ReadOnlySpan<T> b, long bl, Span<T> c, long cl, int x, int y, int z)
+    {
+        if (x < 0 || y < 0 || z < 0) throw new ArgumentOutOfRangeException(nameof(x), "Dimensions must not be negative.");
+        if (a.Length < al) throw new ArgumentException("a is shorter than its dimensions.", nameof(a));
+        if (b.Length < bl) throw new ArgumentException("b is shorter than its dimensions.", nameof(b));
+        if (c.Length < cl) throw new ArgumentException("c is shorter than its dimensions.", nameof(c));
+        if (cl > 0 && (c.Overlaps(a) || c.Overlaps(b))) throw new ArgumentException("c must not overlap the inputs.", nameof(c));
     }
 
     /// <summary>y ← y + s·x.</summary>

@@ -65,4 +65,14 @@ public class ProductTests
                 Assert.Equal(sum, c[i, j]);
             }
     }
+
+    [Fact]
+    public void A_shared_right_matrix_keeps_the_batch_shape()
+    {
+        var a = NDArray<int>.Wrap(Enumerable.Range(0, 12).ToArray(), 2, 3, 2);
+        var b = NDArray<int>.From(new int[,] { { 1, 0 }, { 0, 1 } });
+        var c = a.MatMul(b);
+        Assert.Equal([2, 3, 2], c.Shape.ToArray());
+        Assert.Equal(a.ToArray(), c.ToArray());
+    }
 }

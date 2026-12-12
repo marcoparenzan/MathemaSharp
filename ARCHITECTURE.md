@@ -4,8 +4,8 @@
 
 `MathemaSharp.Arrays` sits between `MathemaSharp.Kernels` (loops over spans, no shapes) and the libraries that work on n-dimensional data.
 `NDArray<T>` is a shared `T[]` with shape, signed or zero strides and offset; constraints sit on the operations, not on the container, so
-`bool` and `long` fit. Phases 1 and 2 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md) are done: the library exists and has replaced the typed types of NDSharp. NDSharp's operations,
-Neural, Learning and LinearAlgebra move onto it in the later phases; the decision under "Numbers and NDSharp" is replaced by that plan.
+`bool` and `long` fit. Phases 1 to 3 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md) are done: the library exists, has replaced the typed types of NDSharp, and carries
+`MathemaSharp.Neural`. NDSharp's operations, Learning and LinearAlgebra move onto it in the later phases; the decision under "Numbers and NDSharp" is replaced by that plan.
 
 ## Current independent binary power/logarithm corpus
 
@@ -912,9 +912,9 @@ Evidence: `ops/GenerateBoostingOracle.py` writes ten cases on 120 unseen rows: s
 
 ## MathemaSharp.Neural (2026-12-12)
 
-It depends on `MathemaSharp.Kernels` only (matrix product). `Tensor<T>` is a row-major array with its parents and a backward rule; `Backward` orders the graph without recursion and adds gradients. Broadcasting is limited to a right operand that matches the last dimensions, which covers biases and positional embeddings. `MatMul` multiplies [..., m, k] by one shared matrix or by one per batch. Softmax, layer normalisation, convolution and pooling are single operations with their own backward rules, not compositions. `TinyGpt` is pre-norm with learned positions; `Diffusion` is the DDPM with a linear schedule and a perceptron that receives the step as sines and cosines.
+It depends on `MathemaSharp.Arrays` and `MathemaSharp.Kernels`. `Variable<T>` is a node of the graph: an `NDArray<T>` value, its gradient, its parents and a backward rule; `Backward` orders the graph without recursion and adds gradients. The values are always one contiguous array that fills its buffer (a view is copied on entry), so the loops and the optimisers work on the buffer. Broadcasting is NumPy's, and a gradient is summed back over the broadcast axes (`SumTo`). `MatMul` broadcasts the batch dimensions; its two gradients are added straight into the target by `Kernels.Products.AddMatMulTransposed…`, without temporaries, except for large products (parallel route) or when broadcast axes have to be summed. Softmax, layer normalisation, convolution and pooling are single operations with their own backward rules, not compositions. `TinyGpt` is pre-norm with learned positions; `Diffusion` is the DDPM with a linear schedule and a perceptron that receives the step as sines and cosines.
 
-Evidence: `ops/GenerateNeuralOracle.py` freezes outputs and gradients of PyTorch 2.5.1 for 26 operations and two optimisers (tolerance 1e-10); finite differences in `double` and `Decimal128`.
+Evidence: `ops/GenerateNeuralOracle.py` freezes outputs and gradients of PyTorch 2.5.1 for 30 operations and two optimisers (tolerance 1e-10); finite differences in `double` and `Decimal128`.
 
 ## Vectorised MatMul (2026-12-12)
 

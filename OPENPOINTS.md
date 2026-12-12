@@ -2,7 +2,7 @@
 
 ## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
 
-- Phases 3–7 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md).
+- Phases 4–7 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md).
 - The gate step `navier-web-ui` can fail when its web server does not start in time.
 - `ops/VerifyNet11Packages.cs` still uses the API of the packages in the feed (`ToTypedNDArray` on the old type): update at phase 7.
 - No zero-copy conversion to `System.Numerics.Tensors.Tensor<T>` yet.

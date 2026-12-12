@@ -37,6 +37,22 @@ public static class ArrayReductions
         where T : INumber<T>
         => Reduce<T>(a, axes, keepDims, (s, l, d) => Kernels.Reductions.Min<T>(s, l, d, new int[l.Count], nan), needsElements: true);
 
+    /// <summary>The reverse of broadcasting: sums <paramref name="a"/> over the axes that were added or repeated to broadcast an array of
+    /// <paramref name="shape"/> to its shape, and returns an array of that shape (the array itself when there is nothing to sum). This is
+    /// what a gradient needs on its way back through a broadcast operation.</summary>
+    public static NDArray<T> SumTo<T>(this NDArray<T> a, ReadOnlySpan<int> shape) where T : INumberBase<T>
+    {
+        ArgumentNullException.ThrowIfNull(a);
+        if (a.Shape.SequenceEqual(shape)) return a;
+        if (!ShapeOps.Broadcast(shape, a.Shape).AsSpan().SequenceEqual(a.Shape))
+            throw new ArgumentException($"Shape {ShapeOps.Text(shape)} does not broadcast to {ShapeOps.Text(a.Shape)}.", nameof(shape));
+        int lead = a.Rank - shape.Length;
+        var axes = new List<int>(a.Rank);
+        for (int axis = 0; axis < a.Rank; axis++)
+            if (axis < lead || (shape[axis - lead] == 1 && a.Shape[axis] != 1)) axes.Add(axis);
+        return a.Sum([.. axes], keepDims: true, method: SumMethod.Sequential).Reshape(shape);
+    }
+
     /// <summary>Running sum along one axis.</summary>
     public static NDArray<T> CumulativeSum<T>(this NDArray<T> a, int axis) where T : INumber<T> => Scan(a, axis, ScanOp.Sum);
 

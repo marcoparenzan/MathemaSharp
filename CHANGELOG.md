@@ -33,6 +33,10 @@ The green complete gate is documented in `D:\Dev\BuildArtifacts\ecosystem-valida
 - `MathemaSharp.Kernels` preview.4: Fourier transform and complex order generic over `Complex<T>`; quantile positions of any floating type;
   `Sum` and `Product` for any `INumberBase<T>`. Existing results unchanged, bit for bit.
 - Tests: MathemaSharp 1037 passed, 0 failed. PySharp had one load-dependent failure that passes alone.
+- `MathemaSharp.Neural` 0.2.0-net11-preview.1, **breaking**: `Tensor<T>` is `Variable<T>`, holding an `NDArray<T>`; full NumPy broadcasting; data and
+  hyperparameters in `T` (`Diffusion`, `CartPole<T>`, `PolicyGradient`, optimisers, `Generate`). `Kernels`: products that add into their result.
+- Training step of the benchmark: 107.5 µs and 113 kB, was 286 µs and 107 kB. `float` results can differ from before in the last bits.
+- Tests: MathemaSharp 1054 passed, 0 failed.
 
 ## Neural networks, BPE, reinforcement learning, vector search (2026-12-12)
 
