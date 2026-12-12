@@ -1131,3 +1131,36 @@ var similar = films.SimilarItems(item: 0, count: 2);
 ```
 
 Choose `Factors` and `L2` on cells kept apart, and compare with `Factors = 0` (mean and biases only). `FitSgd` takes the same options plus `LearningRate` and `Decay`. Example: `notebooks/Learning/02-collaborative-filtering.ipynb`.
+
+## Neural networks, language models, search and reinforcement learning
+
+Source only for now, unless the local feed is used (`MathemaSharp.Learning`, `MathemaSharp.Neural`). Each block has an executed notebook in `notebooks/Learning`.
+
+```csharp
+using MathemaSharp.Neural;
+
+var x = Tensor<float>.From([0, 0, 0, 1, 1, 0, 1, 1], 4, 2);          // exclusive or
+var net = new Perceptron<float>(new Random(3), 2, 8, 2);
+var adam = new Adam<float>(net.Parameters, 0.05);
+for (int step = 0; step < 200; step++)
+{
+    adam.ZeroGrad();
+    net.Forward(x).CrossEntropy([0, 1, 1, 0]).Backward();
+    adam.Step();
+}
+```
+
+- **Images:** `Convolution2d`, `MaxPool2d` on [batch, channels, height, width] (notebook 04).
+- **Text:** `BpeTokenizer.Train(corpus, size)`, then `new TinyGpt<float>(new(tokenizer.Vocabulary.Count))` (notebook 05).
+- **Generation:** `new Diffusion<float>(new(Dimension: 2))`, `Loss(data, batch)`, `Sample(count)` (notebook 07).
+
+```csharp
+using MathemaSharp.Learning;
+
+var world = new GridWorld(["...G", ".#.X", "S..."], slip: 0.2);
+var (values, returns) = ReinforcementLearning.QLearning(world);
+
+var index = new HnswIndex<float>(dimension: 3, VectorDistance.Cosine);
+index.Add([1, 0, 0]); index.Add([0, 1, 0]);
+var nearest = index.Search([0.9f, 0.1f, 0], 1);
+```

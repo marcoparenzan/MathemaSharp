@@ -902,3 +902,13 @@ Choices: the gain has no factor ½ and γ prunes from the bottom up, as in XGBoo
 Evidence: `ops/GenerateBoostingOracle.py` writes ten cases on 120 unseen rows: single trees (tolerance 1e-12), squared error and quantile boosting (1e-10) from scikit-learn 1.5.2; λ, γ, minimum weight, logistic loss and missing values (2e-5, because it computes in binary32) from XGBoost 2.1.3. The tests read the frozen file and need no Python.
 
 `MatrixFactorization` fits r ≈ μ + bᵤ + cᵢ + pᵤ·qᵢ on the known cells. In ALS the vector and the bias of a user are solved together, as one ridge regression, so every step is an exact minimisation and the objective cannot grow. SGD minimises the same objective: the penalty of a vector is divided among its ratings. Evidence: on a complete table without biases the result equals the SVD with its singular values reduced by λ (1e-8); the gradient, written separately, vanishes at convergence.
+
+## MathemaSharp.Neural (2026-12-12)
+
+It depends on `MathemaSharp.Kernels` only (matrix product). `Tensor<T>` is a row-major array with its parents and a backward rule; `Backward` orders the graph without recursion and adds gradients. Broadcasting is limited to a right operand that matches the last dimensions, which covers biases and positional embeddings. `MatMul` multiplies [..., m, k] by one shared matrix or by one per batch. Softmax, layer normalisation, convolution and pooling are single operations with their own backward rules, not compositions. `TinyGpt` is pre-norm with learned positions; `Diffusion` is the DDPM with a linear schedule and a perceptron that receives the step as sines and cosines.
+
+Evidence: `ops/GenerateNeuralOracle.py` freezes outputs and gradients of PyTorch 2.5.1 for 26 operations and two optimisers (tolerance 1e-10); finite differences in `double` and `Decimal128`.
+
+## Vectorised MatMul (2026-12-12)
+
+For `float` and `double`, `Products.MatMul` adds several columns at once with `Vector<T>` (multiply, then add; no fused multiply-add), and `MatMulParallel` gives one row to each task. Both keep the order of every sum, so the bits are those of the triple loop (tested, including signed zeros, infinities and NaN). Measured on 8 cores, 1024×1024: `float` 827 ms scalar, 176 ms vectorised, 59 ms parallel; `double` 816, 391, 116. At 64×64 `double` shows no gain.

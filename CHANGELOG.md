@@ -27,6 +27,10 @@ Reconstructed log of the work documented in MathemaSharp and in the linked repos
 
 The green complete gate is documented in `D:\Dev\BuildArtifacts\ecosystem-validation\20261027-223603`. It must not be presented as a verification of the working tree following the preparation of the second notebook.
 
+## Neural networks, BPE, reinforcement learning, vector search (2026-12-12)
+
+New `MathemaSharp.Neural`; `Learning` preview.2 (BPE, Q-learning, HNSW); `Kernels` preview.3 (SIMD and parallel `MatMul`, same bits); notebooks `Learning/03` to `08`. PyTorch and Hugging Face references. Solution tests: 998 passed, zero failed.
+
 ## Collaborative filtering (2026-12-12)
 
 `MathemaSharp.Learning` gained `MatrixFactorization` (ALS and SGD, recommendations, similar items), 9 tests and the notebook `Learning/02-collaborative-filtering`. Solution: 944 passed, zero failed. Ecosystem gate not run; nothing packed.

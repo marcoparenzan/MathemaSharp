@@ -390,3 +390,12 @@ The 14 "warm calls allocate zero managed bytes" tests (13 in Core.Tests, `Reduct
 - On scenario D boosting does not beat the linear regression (MASE 0.524 against 0.511): see the notebook.
 - `MatrixFactorization` is for explicit scores: the weighted variant for clicks and purchases (Hu, Koren, Volinsky) is missing. It was tried on synthetic ratings only; a new user or item needs a new fit.
 - The two notebooks are not steps of the ecosystem gate and have no PySharp twin. No PySharp or MatSharp binding exists.
+
+## Machine learning — after all phases (2026-12-12)
+
+- **Ecosystem gate not green** (report `20261212-091008`, run before `Neural` and the `Kernels` change): security advisory on `System.Net.Http.WinHttpHandler` 10.0.5 (JupyterSharp); SkiaSharp type initializer in NDSharp notebooks 11 and 12; PySharp AMQP broker test; 3 QBSharp tests. None references the new libraries. These are not fixed.
+- `MathemaSharp.Neural`: CPU only; no saved models, no dropout, no GPU; the convolution is a plain loop through a delegate and its gradient too; one graph per step is allocated anew.
+- `TinyGpt` recomputes the whole window for each generated token. Its corpus in the notebook is eight sentences.
+- `HnswIndex` has no delete and no persistence; with many identical vectors some of them may not be reachable.
+- `PolicyGradient` was tried on a two-state bandit and on the cart-pole with three seeds.
+- The notebooks' charts were not viewed by a person; they have no PySharp twins and are not gate steps.
