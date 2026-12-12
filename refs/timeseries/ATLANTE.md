@@ -14,7 +14,7 @@
 
 Notebook abbreviations: **06–09** = [`notebooks/06…09`](../../notebooks/) (C#); **10** = the [library tour](01-libreria/04-esempi.md), in C# and in PySharp; **A1**, **D1** = scenarios [A](../../scenari/A-magazzino-frigorifero/README.md) (cold-storage warehouse) and [D](../../scenari/D-fotovoltaico/README.md) (photovoltaic), in C# and in PySharp.
 
-**Summary:** 13 ✅ · 12 ◐ · 66 ⬜ (out of 91, counted on the tables of this page).
+**Summary:** 13 ✅ · 13 ◐ · 65 ⬜ (out of 91, counted on the tables of this page).
 
 ---
 
@@ -43,7 +43,7 @@ Notebook abbreviations: **06–09** = [`notebooks/06…09`](../../notebooks/) (C
 | [LSTM](time-series-forecasting-0-02/01-lstm/README.md) | 1997 | ⬜ | recurrent network with gated memory |
 | [ETS framework and Auto ARIMA](time-series-forecasting-0-02/02-ets-e-auto-arima/README.md) | 2002/08 | ⬜ | additive Holt-Winters coincides with ETS(A,A,A) in the point forecasts; missing are likelihood estimation and automatic selection (in notebook 08 the comparison between orders is manual, with AIC) |
 | [TBATS](time-series-forecasting-0-02/03-tbats/README.md) | 2011 | ⬜ | multiple and non-integer seasonalities |
-| [Trees on lag features](time-series-forecasting-0-02/04-alberi-su-feature-di-ritardo/README.md) | 2010s | ⬜ | regression on lags and covariates exists (`MatrixAlgebra.LeastSquares`, used in D1) but not the trees |
+| [Trees on lag features](time-series-forecasting-0-02/04-alberi-su-feature-di-ritardo/README.md) | 2010s | ◐ | gradient-boosted trees in `MathemaSharp.Learning`, tried on the covariates of scenario D; no helper for lag features and no random forest |
 | [Prophet](time-series-forecasting-0-02/05-prophet/README.md) | 2017 | ⬜ | trend + seasonality + holidays; STL is the "decomposition" part |
 | [DeepAR](time-series-forecasting-0-02/06-deepar/README.md) | 2017 | ⬜ | |
 | [Transformer](time-series-forecasting-0-02/07-transformer/README.md) | 2017 | ⬜ | |

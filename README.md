@@ -8,7 +8,7 @@
 # MàthemaSharp
 
 > **Part of [ScienceSharp](../ScienceSharp)** — the Science suite. Targets **.NET 11**. Status: preview, not published. License: MIT.
-> **Form:** NuGet libraries (`MathemaSharp.Core`, `.LinearAlgebra`, `.TimeSeries`, `.Quantum`, `.NDSharp`). Global tool `mathema` (stats, acf, diff, forecast on a CSV column). Also hosts the ecosystem gate (`ops/ValidateEcosystem.cs`).
+> **Form:** NuGet libraries (`MathemaSharp.Core`, `.LinearAlgebra`, `.TimeSeries`, `.Quantum`, `.NDSharp`). New, source only: `MathemaSharp.Learning` (regression trees and gradient boosting, see [LEARNING-PLAN.md](LEARNING-PLAN.md)). Global tool `mathema` (stats, acf, diff, forecast on a CSV column). Also hosts the ecosystem gate (`ops/ValidateEcosystem.cs`).
 
 | [README](README.md) | [USAGE](USAGE.md) (install first) | [ARCHITECTURE](ARCHITECTURE.md) | [ROADMAP](ROADMAP.md) | [OPENPOINTS](OPENPOINTS.md) |
 | --- | --- | --- | --- | --- |

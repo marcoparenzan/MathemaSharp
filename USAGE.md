@@ -1094,3 +1094,26 @@ var p = Camera<double>.Project((-1d,1d),(-1d,1d),(-1d,1d),
     30,-60,200,160,100,80,0,0,0);
 ```
 Angles are degrees; viewport width/height/mids are caller supplied. Screen Y increases downward. No orthographic/clipping mode. Singular input retains legacy IEEE results.
+
+## Machine learning: trees and gradient boosting
+
+`MathemaSharp.Learning` is source only for now: reference `src/libs/MathemaSharp.Learning/MathemaSharp.Learning.csproj`.
+
+```csharp
+using MathemaSharp.Learning;
+
+double[,] x = { { 1, 20 }, { 2, 18 }, { 3, double.NaN }, { 4, 25 } };   // one row per observation; NaN = missing
+double[] y = [1.0, 1.2, 3.1, 3.3];
+
+var tree = RegressionTree.Fit<double>(x, y, new() { MaxDepth = 2 });
+var model = GradientBoosting.Fit<double>(x, y, new() { Rounds = 50, LearningRate = 0.1 });
+double one = model.Predict([2.5, 19]);
+double[] importance = model.GainImportance();
+```
+
+- **Probability** of a 0/1 target: `Loss = BoostingLoss.Logistic`. **Quantile**: `Loss = BoostingLoss.Quantile, QuantileLevel = 0.9`.
+- **Choose the number of trees**: pass a validation set and `EarlyStoppingRounds`; for time series it must come after the training rows.
+- **Against overfitting**: `Tree = new() { MaxDepth, MinSamplesLeaf, L2, MinSplitGain }`, `RowFraction`, `FeatureFraction` (with `Seed`). Boosting uses `L2 = 1` by default, but a `Tree` of your own starts from `L2 = 0`: set it explicitly.
+- Trees do not extrapolate: remove a trend before fitting.
+
+Example: `notebooks/Learning/01-gradient-boosting.ipynb`.

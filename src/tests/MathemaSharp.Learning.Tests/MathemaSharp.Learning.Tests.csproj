@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../libs/MathemaSharp.Learning/MathemaSharp.Learning.csproj" />
+    <None Update="Fixtures/boosting-oracle.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

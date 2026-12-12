@@ -2,7 +2,7 @@
 
 *(Reference image not included in the repository: third-party material.)*
 
-> **Infographic** `time-series-forecasting-0-02` · fourth row of the infographic (2010s) · **2010s** · status ⬜ (legend in the [atlas](../../ATLANTE.md))
+> **Infographic** `time-series-forecasting-0-02` · fourth row of the infographic (2010s) · **2010s** · status ◐ (legend in the [atlas](../../ATLANTE.md))
 
 ## Theoretical description
 
@@ -46,9 +46,9 @@ On this table an ensemble of decision trees is trained (random forest, *gradient
 
 | | |
 |---|---|
-| **Status** | ⬜ **not implemented** (the trees) |
+| **Status** | ◐ **partial**: regression trees and gradient boosting are in `MathemaSharp.Learning` ([notebook](../../../../notebooks/Learning/01-gradient-boosting.ipynb)). On scenario D they reach MASE 0.524, not better than the linear regression (0.511) |
 | **What is close** | the **same step of turning into a table** is seen in [scenario D](../../../../scenari/D-fotovoltaico/README.md), where a **linear regression** (`MatrixAlgebra.LeastSquares`) uses the forecast irradiance and temperature as features: MASE 0.511 against 1.362 for persistence. They are not trees, but it is the same scheme "features known at time $t$ → target" |
-| **What is missing** | decision trees, forests, *gradient boosting* |
+| **What is missing** | a helper that builds lag and rolling features, random forests, an example on lags |
 | **To understand the limits** | [ch. 10](../../00-formule-e-libreria/10-algebra-e-simulazione.md): least squares; card on "leakage" in the validation infographic |
 
 ## References

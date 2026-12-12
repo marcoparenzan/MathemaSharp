@@ -16,7 +16,7 @@
 param(
     [string]$Filter = '*',
     [switch]$NoBuild,
-    [ValidateSet('Core','LinearAlgebra','TimeSeries','Quantum','NDSharp','MatSharp')]
+    [ValidateSet('Core','LinearAlgebra','Learning','TimeSeries','Quantum','NDSharp','MatSharp')]
     [string]$Module,
     [switch]$TopLevelOnly,
     [string]$PySharpKernel

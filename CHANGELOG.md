@@ -27,6 +27,10 @@ Reconstructed log of the work documented in MathemaSharp and in the linked repos
 
 The green complete gate is documented in `D:\Dev\BuildArtifacts\ecosystem-validation\20261027-223603`. It must not be presented as a verification of the working tree following the preparation of the second notebook.
 
+## Trees and gradient boosting (2026-12-12)
+
+New library `MathemaSharp.Learning` (`RegressionTree`, `GradientBoosting`), 24 tests with frozen scikit-learn and XGBoost references, notebook `Learning/01-gradient-boosting`, plan in [LEARNING-PLAN.md](LEARNING-PLAN.md). Solution: 911 tests before, 935 after, zero failed. Ecosystem gate not run; nothing packed.
+
 ## 1. MatSharp: typed matrix solvers
 
 **Added**
