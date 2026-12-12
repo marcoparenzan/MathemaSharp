@@ -1045,5 +1045,5 @@ Geometry 39/39 across four formats; MathemaSharp solution 896 passed, zero warni
 
 The plan is in [LEARNING-PLAN.md](LEARNING-PLAN.md). It narrows the exclusion written above under "Out of scope": transformers and diffusion models are in scope at teaching size, foundation models and GPU/BLAS are not.
 
-- [x] New library `MathemaSharp.Learning` 0.1.0-net11-preview.1 (on `MathemaSharp.Kernels` only): `RegressionTree`, `GradientBoosting`. Source only, not packed.
-- [ ] Next: matrix factorisation (ALS), then the package; then backpropagation in `MathemaSharp.Neural`.
+- [x] New library `MathemaSharp.Learning` 0.1.0-net11-preview.1 (on `MathemaSharp.Kernels` and `MathemaSharp.LinearAlgebra`): `RegressionTree`, `GradientBoosting`, `MatrixFactorization` (ALS and SGD). Source only, not packed.
+- [ ] Next: the gate and the package, which close phase 1; then backpropagation in `MathemaSharp.Neural`.

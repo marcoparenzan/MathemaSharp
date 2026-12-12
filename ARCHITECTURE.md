@@ -895,8 +895,10 @@ Geometry 39/39 across four formats; MathemaSharp solution 896 passed, zero warni
 
 ## MathemaSharp.Learning (2026-12-12)
 
-It depends on `MathemaSharp.Kernels` only (quantiles). `Table<T>` sorts every feature once; `TreeBuilder<T>` grows a tree from the first and second derivatives of a loss, and each split partitions the sorted ranges without sorting again, so a level costs rows × features. The same builder serves the single tree (derivatives of the squared error at zero) and all the boosting losses.
+It depends on `MathemaSharp.Kernels` (quantiles) and `MathemaSharp.LinearAlgebra` (LU, norms). `Table<T>` sorts every feature once; `TreeBuilder<T>` grows a tree from the first and second derivatives of a loss, and each split partitions the sorted ranges without sorting again, so a level costs rows × features. The same builder serves the single tree (derivatives of the squared error at zero) and all the boosting losses.
 
 Choices: the gain has no factor ½ and γ prunes from the bottom up, as in XGBoost; a value equal to the threshold goes left, as in scikit-learn; missing rows are tried on both sides, and a split that only separates them has threshold +∞; the quantile loss splits with h = 1 and its leaves are the order statistic ⌈n·p⌉ of the residuals, which minimises the pinball loss (an interpolated quantile does not always).
 
 Evidence: `ops/GenerateBoostingOracle.py` writes ten cases on 120 unseen rows: single trees (tolerance 1e-12), squared error and quantile boosting (1e-10) from scikit-learn 1.5.2; λ, γ, minimum weight, logistic loss and missing values (2e-5, because it computes in binary32) from XGBoost 2.1.3. The tests read the frozen file and need no Python.
+
+`MatrixFactorization` fits r ≈ μ + bᵤ + cᵢ + pᵤ·qᵢ on the known cells. In ALS the vector and the bias of a user are solved together, as one ridge regression, so every step is an exact minimisation and the objective cannot grow. SGD minimises the same objective: the penalty of a vector is divided among its ratings. Evidence: on a complete table without biases the result equals the SVD with its singular values reduced by λ (1e-8); the gradient, written separately, vanishes at convergence.

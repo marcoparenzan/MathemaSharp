@@ -21,8 +21,8 @@ NDSharp depends on MathemaSharp, never the opposite: the tensor of `MathemaSharp
 - [x] **0 · Perimeter.** This plan, the roadmap, the conventions: rows are observations, seeds are explicit, `float`/`double` to train and the decimal formats to check.
 - [ ] **1 · Trees and factorisation.**
   - [x] Regression trees and gradient boosting (squared error, logistic, quantile), notebook `Learning/01-gradient-boosting`.
-  - [ ] Matrix factorisation for collaborative filtering (ALS, then SGD).
-  - [ ] Package in the local feed, with `MathemaSharp.Kernels`, and a clean-room restore.
+  - [x] Matrix factorisation for collaborative filtering (ALS and SGD), notebook `Learning/02-collaborative-filtering`.
+  - [ ] Package in the local feed, with `MathemaSharp.Kernels` and `MathemaSharp.LinearAlgebra`, the ecosystem gate and a clean-room restore.
 - [ ] **2 · Backpropagation.** Tensor, reverse mode, dense layers, SGD and Adam. The neural phases (4, 5 and the second half of 6) depend on it.
 - [ ] **3 · Faster `MatMul`.** SIMD along the columns and parallel rows, without FMA, should keep the order of the sums and so the same bits: to be proved by tests, then measured.
 - [ ] **4 · Convolutional networks.** Convolution, pooling, a small digit classifier.
@@ -37,7 +37,7 @@ A phase is closed by tests, an executed notebook, the documents, the ecosystem g
 | Part | Check |
 |---|---|
 | Trees, boosting | frozen predictions of scikit-learn 1.5.2 and XGBoost 2.1.3 (done) |
-| Factorisation | recovery of known factors; the loss never increases |
+| Factorisation | the closed form on a complete table (soft-thresholded SVD), zero gradient at convergence, prediction of hidden cells (done) |
 | Gradients | finite differences, also in `Decimal128`; TorchSharp |
 | BPE | a known tokenizer on the same merges |
 | HNSW | recall against the exact search |

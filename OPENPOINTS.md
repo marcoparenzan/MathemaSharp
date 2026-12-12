@@ -381,11 +381,12 @@ Checked against CPython 3.11 `math` on 250 + 3196 + 54 fixed points (`scripts/ge
 ## Allocation tests made robust (2026-11-07)
 The 14 "warm calls allocate zero managed bytes" tests (13 in Core.Tests, `ReductionTests.WarmDoubleReductionsAllocateNoManagedBytes` in Kernels.Tests) measured `GC.GetAllocatedBytesForCurrentThread` once and failed now and then inside the full suite (8 bytes three times on 2026-11-06/07, +8000 once earlier), never in isolation. They now use `AllocationProbe.MinimumBytes`: the minimum over up to 5 runs, so an allocation in the code under test (present in every run) still fails the test, an occasional runtime allocation on the test thread does not. Two self-tests per project check that the probe sees a real allocation and reports zero for non-allocating work. The source of the occasional 8 bytes was not identified.
 
-## Machine learning — trees and boosting (2026-12-12)
+## Machine learning — trees, boosting, factorisation (2026-12-12)
 
 - `MathemaSharp.Learning` is not in the feed: it needs `MathemaSharp.Kernels`, which is not there either. Both are to be packed at the end of phase 1 of [LEARNING-PLAN.md](LEARNING-PLAN.md).
 - Speed was not measured. The search is exact and single-threaded; there are no histograms, categorical features, row weights, multi-class loss or saved models.
 - Two features that cut the rows of a small node identically have equal gains: the last bit of the sums chooses between them, so the tree can change with the number format or the library.
 - `Half` was tested on 80 rows only; its sums lose precision on larger tables.
 - On scenario D boosting does not beat the linear regression (MASE 0.524 against 0.511): see the notebook.
-- The notebook is not a step of the ecosystem gate, and it has no PySharp twin. No PySharp or MatSharp binding exists.
+- `MatrixFactorization` is for explicit scores: the weighted variant for clicks and purchases (Hu, Koren, Volinsky) is missing. It was tried on synthetic ratings only; a new user or item needs a new fit.
+- The two notebooks are not steps of the ecosystem gate and have no PySharp twin. No PySharp or MatSharp binding exists.

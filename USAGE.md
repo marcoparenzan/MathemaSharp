@@ -1117,3 +1117,17 @@ double[] importance = model.GainImportance();
 - Trees do not extrapolate: remove a trend before fitting.
 
 Example: `notebooks/Learning/01-gradient-boosting.ipynb`.
+
+### Collaborative filtering
+
+```csharp
+using MathemaSharp.Learning;
+
+List<Rating<double>> ratings = [new(0, 0, 5), new(0, 1, 4), new(1, 0, 4), new(1, 2, 1), new(2, 1, 5), new(2, 2, 2)];   // user, item, score
+var films = MatrixFactorization.FitAls(ratings, users: 3, items: 3, new() { Factors = 2, L2 = 0.5 });
+double estimate = films.Predict(0, 2);
+var suggestions = films.Recommend(user: 0, count: 2);       // only items the user has not rated
+var similar = films.SimilarItems(item: 0, count: 2);
+```
+
+Choose `Factors` and `L2` on cells kept apart, and compare with `Factors = 0` (mean and biases only). `FitSgd` takes the same options plus `LearningRate` and `Decay`. Example: `notebooks/Learning/02-collaborative-filtering.ipynb`.
