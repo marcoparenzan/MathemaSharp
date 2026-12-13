@@ -110,6 +110,24 @@ public class DenseLinearAlgebraTests
         for (int k = 1; k < n; k++) Assert.True(s[k - 1] >= s[k]);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void CompleteBasisIsOrthogonalInSinglePrecision(int have)
+    {
+        const int rows = 5;
+        var a = new float[rows * have];
+        for (int i = 0; i < rows; i++) for (int j = 0; j < have; j++) a[i * have + j] = (float)Math.Cos(i * 0.8 + j * 1.3) * 3 + j;
+        var (u, _, _) = DenseLinearAlgebra.ThinSvd(a, rows, have);
+        var q = DenseLinearAlgebra.CompleteBasis(u, rows, have);
+        for (int x = 0; x < rows; x++)
+            for (int y = 0; y < rows; y++)
+            {
+                float d = 0; for (int i = 0; i < rows; i++) d += q[i * rows + x] * q[i * rows + y];
+                Assert.Equal(x == y ? 1f : 0f, d, 1e-5f);
+            }
+    }
+
     [Fact]
     public void CompleteBasisIsOrthogonal()
     {

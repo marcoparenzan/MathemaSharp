@@ -213,7 +213,9 @@ public static class DenseLinearAlgebra
         var q = new T[rows * rows];
         for (int i = 0; i < rows; i++)
             for (int j = 0; j < have; j++) q[i * rows + j] = u[i * have + j];
-        T minNorm = Tol<T>(1e-8);
+        // A candidate is kept when enough of it is left after removing the columns already there: 1e-8 in double, and the square root of
+        // the epsilon of a narrower format (scaling 1e-8 by the epsilon itself gave more than 1 in float, and no candidate passed).
+        T minNorm = Eps<T>() <= T.CreateTruncating(DoubleEpsilon) ? T.CreateTruncating(1e-8) : T.Sqrt(Eps<T>());
         int col = have;
         for (int e = 0; e < rows && col < rows; e++)
         {
