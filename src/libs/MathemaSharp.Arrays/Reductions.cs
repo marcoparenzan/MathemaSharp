@@ -17,7 +17,17 @@ public static class ArrayReductions
     /// <summary>Sum. <paramref name="method"/> overrides the choice described on the class.</summary>
     public static NDArray<T> Sum<T>(this NDArray<T> a, int[]? axes = null, bool keepDims = false, SumMethod? method = null, NanPolicy nan = NanPolicy.Propagate)
         where T : INumberBase<T>
-        => Reduce<T, T>(a, axes, keepDims, (s, l, d, byLayout, _) => Kernels.Reductions.Sum<T>(s, l, d, nan, method ?? byLayout));
+        => Reduce<T, T>(a, axes, keepDims, (s, l, d, byLayout, _) =>
+        {
+            Kernels.Reductions.Sum<T>(s, l, d, nan, method ?? byLayout);
+            PositiveZeros(d);
+        });
+
+    /// <summary>NumPy's sums start from +0, so the sum, mean or median of negative zeros is +0.</summary>
+    internal static void PositiveZeros<T>(Span<T> values) where T : INumberBase<T>
+    {
+        for (int i = 0; i < values.Length; i++) values[i] += T.Zero;
+    }
 
     public static NDArray<T> Product<T>(this NDArray<T> a, int[]? axes = null, bool keepDims = false, NanPolicy nan = NanPolicy.Propagate)
         where T : INumberBase<T>
@@ -25,7 +35,11 @@ public static class ArrayReductions
 
     public static NDArray<T> Mean<T>(this NDArray<T> a, int[]? axes = null, bool keepDims = false, NanPolicy nan = NanPolicy.Propagate)
         where T : IFloatingPointIeee754<T>
-        => Reduce<T, T>(a, axes, keepDims, (s, l, d, method, _) => Kernels.Reductions.Mean<T>(s, l, d, nan, method));
+        => Reduce<T, T>(a, axes, keepDims, (s, l, d, method, _) =>
+        {
+            Kernels.Reductions.Mean<T>(s, l, d, nan, method);
+            PositiveZeros(d);
+        });
 
     /// <summary>Variance with divisor <c>n − ddof</c>, in two passes. When the divisor is not positive the answer is NumPy's: +∞ for a
     /// positive sum of squares and NaN otherwise, or NaN when NaN values are omitted.</summary>

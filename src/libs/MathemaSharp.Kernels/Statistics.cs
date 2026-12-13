@@ -56,6 +56,22 @@ public enum GradientScheme
     Central,
 }
 
+/// <summary>The result of <see cref="Statistics.Comoments{T}"/>.</summary>
+public readonly record struct Comoments<T>(long Count, T MeanX, T MeanY, T SumSquaresX, T SumSquaresY, T SumProducts) where T : IFloatingPointIeee754<T>
+{
+    /// <summary>Pearson's correlation, kept in [-1, 1]; NaN when a series is constant.</summary>
+    public T Correlation
+    {
+        get
+        {
+            T divisor = T.Sqrt(SumSquaresX * SumSquaresY);
+            return divisor == T.Zero ? T.NaN : T.Clamp(SumProducts / divisor, -T.One, T.One);
+        }
+    }
+
+    public T Covariance(int ddof = 1) => Count > ddof ? SumProducts / T.CreateChecked(Count - ddof) : T.NaN;
+}
+
 /// <summary>Order statistics, counting and numerical integration or differentiation along a lane. Same conventions as <see cref="Reductions"/>:
 /// semantic choices are parameters, results are written lane by lane, destinations must not overlap sources.</summary>
 public static class Statistics
@@ -144,7 +160,10 @@ public static class Statistics
         if (virt < TPosition.Zero) virt = TPosition.Zero;
         if (virt > nn - one) virt = nn - one;
         int prev = int.CreateChecked(TPosition.Floor(virt)), next = Math.Min(prev + 1, n - 1);
-        return Lerp(x[prev], x[next], virt - TPosition.CreateChecked(prev));   // like NumPy, also at the last element: with infinities inf - inf gives NaN
+        // Like NumPy, also at the last element, where its weight is n rather than 0: with infinities inf - inf gives NaN, and a
+        // zero keeps or loses its sign as there.
+        TPosition gamma = virt >= nn - one ? nn : virt - TPosition.CreateChecked(prev);
+        return Lerp(x[prev], x[next], gamma);
     }
 
     static int Index<TPosition>(TPosition index0, int n) where TPosition : IFloatingPointIeee754<TPosition>
@@ -158,6 +177,29 @@ public static class Statistics
     {
         T d = b - a;
         return gamma >= TPosition.CreateChecked(0.5) ? b - d * T.CreateChecked(TPosition.One - gamma) : a + d * T.CreateChecked(gamma);
+    }
+
+    // ------------------------------------------------------------------ co-moments
+
+    /// <summary>Means, sums of squared deviations and sum of products of the pairs in which both values are finite, updated one pair at a
+    /// time (Welford) in the order of pandas' <c>nancorr</c>.</summary>
+    public static Comoments<T> Comoments<T>(ReadOnlySpan<T> x, ReadOnlySpan<T> y) where T : IFloatingPointIeee754<T>
+    {
+        if (x.Length != y.Length) throw new ArgumentException("x and y must have the same length.", nameof(y));
+        long count = 0;
+        T meanX = T.Zero, meanY = T.Zero, squaresX = T.Zero, squaresY = T.Zero, products = T.Zero;
+        for (int i = 0; i < x.Length; i++)
+        {
+            if (!T.IsFinite(x[i]) || !T.IsFinite(y[i])) continue;
+            count++;
+            T dx = x[i] - meanX, dy = y[i] - meanY, weight = T.One / T.CreateChecked(count);
+            meanX += weight * dx;
+            meanY += weight * dy;
+            squaresX += (x[i] - meanX) * dx;
+            squaresY += (y[i] - meanY) * dy;
+            products += (x[i] - meanX) * dy;
+        }
+        return new(count, meanX, meanY, squaresX, squaresY, products);
     }
 
     // ------------------------------------------------------------------ mode

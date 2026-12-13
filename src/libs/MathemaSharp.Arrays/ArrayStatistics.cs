@@ -21,6 +21,7 @@ public static class ArrayStatistics
         {
             var source = ArrayReductions.Lanes(a, reduced, out var lane, out _, out _);
             Kernels.Reductions.Median<T>(source, lane, result, nan, MedianAverage.Mean);
+            ArrayReductions.PositiveZeros<T>(result);
         }
         return NDArray<T>.Owning(result, ArrayReductions.ResultShape(a.Shape, reduced, keepDims));
     }
