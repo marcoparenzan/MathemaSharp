@@ -15,6 +15,21 @@ public static class Functions
     public static NDArray<T> Cos<T>(this NDArray<T> a) where T : ITrigonometricFunctions<T> => Elementwise.Apply<T, T, CosOperator<T>>(a);
     public static NDArray<T> Tanh<T>(this NDArray<T> a) where T : IHyperbolicFunctions<T> => Elementwise.Apply<T, T, TanhOperator<T>>(a);
     /// <summary>The larger of each pair; a NaN on either side gives NaN.</summary>
+    /// <summary>Rounds to <paramref name="decimals"/> decimal places, half to even, by scaling with a power of ten as NumPy does;
+    /// a negative count rounds to tens, hundreds and so on.</summary>
+    public static NDArray<T> Round<T>(this NDArray<T> a, int decimals) where T : IFloatingPointIeee754<T>
+    {
+        ArgumentNullException.ThrowIfNull(a);
+        T scale = T.Pow(T.CreateTruncating(10), T.CreateTruncating(Math.Abs(decimals)));
+        var values = a.Contiguous();
+        var result = new T[values.Length];
+        for (int i = 0; i < values.Length; i++)
+            result[i] = decimals >= 0
+                ? T.Round(values[i] * scale, MidpointRounding.ToEven) / scale
+                : T.Round(values[i] / scale, MidpointRounding.ToEven) * scale;
+        return NDArray<T>.Owning(result, a.Shape.ToArray());
+    }
+
     public static NDArray<T> Maximum<T>(this NDArray<T> a, NDArray<T> b) where T : INumber<T> => Elementwise.Apply<T, T, T, MaximumOperator<T>>(a, b);
     /// <summary>The smaller of each pair; a NaN on either side gives NaN.</summary>
     public static NDArray<T> Minimum<T>(this NDArray<T> a, NDArray<T> b) where T : INumber<T> => Elementwise.Apply<T, T, T, MinimumOperator<T>>(a, b);

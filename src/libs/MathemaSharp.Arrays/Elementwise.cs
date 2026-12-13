@@ -77,6 +77,34 @@ public static class Elementwise
         return NDArray<TResult>.Owning(result, shape);
     }
 
+    /// <summary>Takes from <paramref name="whenTrue"/> where <paramref name="condition"/> holds and from <paramref name="whenFalse"/>
+    /// elsewhere, the three broadcast together: NumPy's <c>where</c>.</summary>
+    public static NDArray<T> Select<T>(NDArray<bool> condition, NDArray<T> whenTrue, NDArray<T> whenFalse)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+        ArgumentNullException.ThrowIfNull(whenTrue);
+        ArgumentNullException.ThrowIfNull(whenFalse);
+        var shape = ShapeOps.Broadcast(ShapeOps.Broadcast(condition.Shape, whenTrue.Shape), whenFalse.Shape);
+        var result = new T[ShapeOps.SizeOf(shape)];
+        if (result.Length > 0)
+        {
+            var walker = new Walker(shape, ShapeOps.BroadcastStrides(condition.Shape, condition.Strides, shape),
+                ShapeOps.BroadcastStrides(whenTrue.Shape, whenTrue.Strides, shape), ShapeOps.BroadcastStrides(whenFalse.Shape, whenFalse.Strides, shape));
+            var choose = condition.Buffer;
+            var left = whenTrue.Buffer;
+            var right = whenFalse.Buffer;
+            int written = 0;
+            do
+            {
+                int c = condition.Offset + walker.Offset0, p = whenTrue.Offset + walker.Offset1, q = whenFalse.Offset + walker.Offset2;
+                for (int i = 0; i < walker.Length; i++, c += walker.Stride0, p += walker.Stride1, q += walker.Stride2)
+                    result[written++] = choose[c] ? left[p] : right[q];
+            }
+            while (walker.Next());
+        }
+        return NDArray<T>.Owning(result, shape);
+    }
+
     /// <summary>Elementwise with a delegate: convenient, and slower than an operator type.</summary>
     public static NDArray<TResult> Map<T, TResult>(this NDArray<T> a, Func<T, TResult> function)
     {
