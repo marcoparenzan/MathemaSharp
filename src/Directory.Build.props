@@ -26,4 +26,9 @@
     <ArtifactsPath>D:\Dev\BuildArtifacts\MathemaSharp</ArtifactsPath>
     <PackageOutputPath>D:\Dev\NuGetLocalFeed</PackageOutputPath>
   </PropertyGroup>
+  <PropertyGroup Label="ReferencedProjectsOutsideTheSolution">
+    <!-- A consumer solution does not list these libraries: without this, one built in Release takes the libraries it
+         depends on in Debug, and its copies overwrite the ones in the Release folders. -->
+    <ShouldUnsetParentConfigurationAndPlatform>false</ShouldUnsetParentConfigurationAndPlatform>
+  </PropertyGroup>
 </Project>

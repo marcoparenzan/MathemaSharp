@@ -208,3 +208,9 @@ The CLR bridge now reads and writes single elements, with negative positions, an
 **Tests.** MathemaSharp 1054, NDSharp 862, MatSharp 337, PlotSharp 252, PySharp 1719 (13 skipped), PySharp kernel 8 (1 skipped), all passed.
 `ThreadingLocalTests` failed once in a full PySharp run and passed in three runs alone and in the next full run: it is unstable.
 The `selftest` of the article passed.
+
+**Debug copies in Release builds.** The first gate run of the phase failed on `NDSharp/01-generic-math`: "could not load MathemaSharp.Arrays".
+A solution built in Release compiled in Debug every referenced project it does not list, and those copies ended up in the Release folders, also in
+MathemaSharp's own. Two builds of one library do not have the same identity, so a notebook that reached both failed. Older than the arrays work,
+but harmless until the libraries depended on each other this much. `ShouldUnsetParentConfigurationAndPlatform` is now `false` in the build
+properties of MathemaSharp, NDSharp, MatSharp, PySharp and PlotSharp; after building all solutions there is one copy of each library.
