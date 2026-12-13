@@ -257,3 +257,29 @@ MatSharp 337; PlotSharp 252; PySharp 1719 (13 skipped), PySharp kernel 8 (1 skip
 
 Not done: versions and packages (phase 7); `float16` sums are still accumulated in `float16`, while NumPy accumulates in `float32` (open
 before this work).
+
+## Phase 6: consumers (2026-12-13)
+
+**PySharp CLR bridge.** Methods with a `params` array or span can be called from Python (`Transpose()`, `Reshape(2, 3)`).
+
+**Wavelets.** The transforms moved to `Arrays/ArrayWavelets.cs`, generic. `float32` is computed in `float` (largest difference from the
+former result 5.7e-6). Not compared with PyWavelets, which is not installed.
+
+**`NDSharp.Frame`.** New generic kernels `Windows` (ported from pandas `aggregations.pyx`, BSD-3-Clause) and `Statistics.Comoments`.
+Against pandas 3.0.6, 673 of 7 938 probed cases differed before; now none of 7 938, and none of 3 096 in a second probe
+(`corr` and `cov` within 1e-12 relative). Causes: the rolling variance of pandas 3, infinities, floor division and modulo, integer
+division by zero, masked zeros in `mean` and `var`, signed zeros. Sum, mean and median of negative zeros are `+0.0`, as in NumPy:
+two expected values that recorded the former engine were updated.
+
+**PlotSharp.** Colour limits use the shared quantile.
+
+**MatSharp.** The decision to keep the kernels optional (M-14) is reversed: `MatSharpLib` references `Arrays`, `Kernels` and
+`LinearAlgebra`, and `MatSharpLib.Kernels` is gone. Reductions and scans run on the kernels in single or double precision; LU, the new
+shared Householder QR and the matrix product come from the shared libraries; broadcasting and the typed `GenericScalar<T>` product too.
+Defects fixed on the way, against Octave 11.3.0: `prod`, `cumsum`, `cumprod`, `diff`, `var`, `any`, `all` of integers, single and
+complex; `0 * Inf` in a matrix product; `qr(A, 0)`; `eps("single")` and `eps` of single values. Octave's own tests of the implemented
+functions: 3 328 → 3 435 of 6 013, none lost. Differential cases: 567 of 578 equal, unchanged. A product in single precision can
+differ from Octave in the last few `float` digits, because Octave's BLAS adds in another order.
+
+The `inv` test of Octave for single input passed before only because the inverse was computed in `double` and the tolerance was the
+`eps` of `double`: both were wrong.

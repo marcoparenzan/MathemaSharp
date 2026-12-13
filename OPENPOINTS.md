@@ -2,9 +2,10 @@
 
 ## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
 
-- Phases 6–7 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md).
+- Phase 7 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md); the copies that remain are listed there.
 - `Arrays` lets `NDSharp` see its internals (shape and stride arrays shared without copies): the two packages must be released together.
-- From PySharp, a `NDArray<T>` can be indexed, but methods taking a `params` span (`Transpose()`, `Reshape`) cannot be called.
+- MatSharp stores every numeric class as `double`: `int64` and `uint64` beyond 2^53 lose digits.
+- `ArrayWavelets` has not been compared with PyWavelets (not installed).
 - `PySharp.Tests` `ThreadingLocalTests` is unstable: one failure in a full run, not reproduced.
 - The gate step `navier-web-ui` can fail when its web server does not start in time.
 - `ops/VerifyNet11Packages.cs` still uses the API of the packages in the feed (`ToTypedNDArray` on the old type): update at phase 7.

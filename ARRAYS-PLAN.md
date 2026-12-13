@@ -1,6 +1,6 @@
 # One array, two faces — plan
 
-Status: **phases 0 to 5 done** (2026-12-13), on branch `agent/arrays-20261212` of MathemaSharp, NDSharp, PySharp and MatSharp, not merged. Diary: [ARRAYS-LOG.md](ARRAYS-LOG.md).
+Status: **phases 0 to 6 done** (2026-12-13), on branch `agent/arrays-20261212` of MathemaSharp, NDSharp, PySharp, MatSharp and PlotSharp, not merged. Diary: [ARRAYS-LOG.md](ARRAYS-LOG.md).
 
 ## Rules for this work
 
@@ -103,11 +103,11 @@ Lines outside comments that mention `double`, `float` or the non-generic `Comple
 | `Quantum` | 0 | already generic | none |
 | `NDSharp` | 356 | done: elementwise, reductions, order statistics, sorting, products and `linalg` are generic (`float32` is computed in `float`). What is left are boundaries: `Generator` draws, histogram edges, `bincount` weights and covariance, which NumPy defines as `float64`; casts and printing | 5 ✓ |
 | NDSharp complex product and quotient | | `System.Numerics.Complex` operators differ from NumPy in the last bits, in both precisions; `Complex<float>` does too. Own generic operations: fused multiply-add for the product, Smith's algorithm for the quotient, and NumPy's own reciprocal. Done: equal to NumPy bit by bit, special values included | 5 ✓ |
-| `NDSharp.Frame` | 322 | statistics, windows, binning and reductions computed in `double`: to generic kernels | 6 |
-| `NDSharp.Plot`, `PlotSharp` | 691 | data processing (binning, contours, ticks, scales) generic; drawing stays a boundary | 6 |
-| `NDSharp.Wavelets`, `.Mathema`, `.Image` | 135 | wavelets and bridges generic; `Image` wraps OpenCV: boundary, check that it computes nothing | 6 |
-| MatSharp (four libraries) | 654 | `LinAlg`, reductions and math builtins onto the generic libraries; `Mat` storage for the other numeric classes to read | 6 |
-| PySharp libraries | 657 | `numpy` and `pandas` delegate to NDSharp; the rest is mostly the language: boundary, check | 6 |
+| `NDSharp.Frame` | 322 | done: windows, reductions, co-moments and column arithmetic through generic kernels and `np.*`; missing values, dates and labels stay in Frame | 6 ✓ |
+| `NDSharp.Plot`, `PlotSharp` | 691 | done: contours and depth were already in `Geometry`, quantile limits now in `Kernels`; what is left draws: boundary | 6 ✓ |
+| `NDSharp.Wavelets`, `.Mathema`, `.Image` | 135 | done: wavelets generic in `Arrays`; `Mathema` converts, `Image` wraps OpenCV: boundaries | 6 ✓ |
+| MatSharp (three libraries) | 654 | done: reductions, scans, linear algebra, broadcasting and the typed matrix product on the shared libraries. Left: `Mat` stores every class as `double` (the MATLAB class is a boundary, but `int64` beyond 2^53 loses digits), and the loops listed under "Copies that remain" | 6 ✓ |
+| PySharp libraries | 657 | checked: `numpy` and `pandas` delegate to NDSharp; the rest is the language or external libraries: boundary | 6 ✓ |
 
 Not in scope unless the owner says otherwise: the code of the articles (`Articoli`), which shows specific types on purpose.
 
@@ -148,10 +148,19 @@ Each phase ends with all tests of the touched repositories green, no new warning
 - [x] **3 · Neural on Arrays.** Same PyTorch references and finite differences; new references for the broadcasting cases that are new.
 - [x] **4 · `T[,]` leaves the public APIs:** LinearAlgebra and Learning first, then TimeSeries, Quantum, Geometry (contours), and Fluids last, against its benchmarks.
 - [x] **5 · NDSharp delegates,** one family at a time: shapes and views, elementwise, reductions, products, the rest. Same NumPy expectations; delete each old loop in the same step.
-- [ ] **6 · Consumers.** PySharp (Numpy, Pandas, Matplotlib, Cv2; the CLR bridge cannot call methods taking a `params` span, such as `Transpose()` and `Reshape`), MatSharp (`LinAlg.cs` onto the shared libraries), `NDSharp.Frame`, `Plot`, `Image`, `Wavelets`, notebook kernels.
+- [x] **6 · Consumers.** PySharp (CLR bridge: `params` arrays and spans), MatSharp onto the shared libraries, `NDSharp.Frame`, `Plot`, `Wavelets`; `Image` and notebook kernels checked, no change needed.
 - [ ] **7 · Close.** Documents, new versions, packages in the local feed, clean-room restore, ecosystem gate.
 
 Work goes on one branch per repository (MathemaSharp, NDSharp, PySharp, MatSharp). They are merged together.
+
+## Copies that remain, and why
+
+| Where | What | Why it stays |
+|---|---|---|
+| MatSharp builtins | sorting and set functions, `interp1`, `polyval`, `conv`, `mode`, `cumtrapz` | MATLAB rules on order, shapes and ties; not moved yet |
+| `NDSharp.Frame/Binning.cs` | its own even spacing and binary search | pandas edge rules |
+| `MatrixAlgebra.LeastSquares` | a second QR | it detects rank deficiency, `HouseholderQr` does not |
+| `MathemaSharp.Core/Signals.*` and `Kernels.Fourier` | two FFTs | contracts not compared yet |
 
 ## Done means
 

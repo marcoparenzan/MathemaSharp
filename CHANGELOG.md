@@ -29,6 +29,10 @@ The green complete gate is documented in `D:\Dev\BuildArtifacts\ecosystem-valida
 
 ## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
 
+**Phase 6, consumers (2026-12-13).** New in `Kernels`: `Windows` (rolling and exponential statistics), `Comoments`, `CumulativeProduct`,
+`RunningExtremum`, weighted variance. New in `LinearAlgebra`: `HouseholderQr`. New in `Arrays`: `ArrayWavelets`, `Elementwise.Combine`.
+Consumers moved onto them; details and fixed defects in [ARRAYS-LOG.md](ARRAYS-LOG.md).
+
 **NDSharp delegates (2026-12-13).** Elementwise operations, casts, reductions, order statistics, scans, sorting, products and indexing of
 NDSharp run on `MathemaSharp.Arrays`. Changes in results: complex product, quotient, square and reciprocal have NumPy's last digits;
 `reshape` and `ravel` return views where NumPy does; `linalg` computes `float32` in single precision; `matrix_rank` of rank-deficient
