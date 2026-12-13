@@ -1,3 +1,4 @@
+using MathemaSharp.Arrays;
 using System.Numerics;
 using MathemaSharp.TimeSeries;
 
@@ -96,7 +97,7 @@ public class GenericFormatTests
     // ---------------------------------------------------------------------------------------------------- Minimi quadrati e χ²
     private static void LeastSquaresLine<T>(double tolerance) where T : IFloatingPointIeee754<T>
     {
-        var x = new T[8, 2];
+        var x = NDArray<T>.Zeros(8, 2);
         var y = new T[8];
         for (var i = 0; i < 8; i++) { x[i, 0] = T.One; x[i, 1] = V<T>(i); y[i] = V<T>(3 - 2.0 * i); }
         var beta = MatrixAlgebra.LeastSquares<T>(x, y);
@@ -136,8 +137,8 @@ public class GenericFormatTests
         var shocks = Simulation.Garch(new Random(31), truth, 1500);
         var forecast = truth.ForecastVariance(shocks, 900); // persistenza 0.95: 0.95^900 ≈ 1e-20
         Close(truth.UnconditionalVariance, forecast[^1], 1e-9, "varianza incondizionata");
-        var a = new Decimal128[,] { { V<Decimal128>(0.5), V<Decimal128>(0.2) }, { V<Decimal128>(-0.1), V<Decimal128>(0.3) } };
-        var var1 = new VarModel<Decimal128>([V<Decimal128>(1), V<Decimal128>(1)], [a], new Decimal128[2, 2]);
+        var a = NDArray<Decimal128>.From(new Decimal128[,] { { V<Decimal128>(0.5), V<Decimal128>(0.2) }, { V<Decimal128>(-0.1), V<Decimal128>(0.3) } });
+        var var1 = new VarModel<Decimal128>([V<Decimal128>(1), V<Decimal128>(1)], [a], NDArray<Decimal128>.Zeros(2, 2));
         Assert.True(var1.IsStableOrder1Bivariate());
     }
 

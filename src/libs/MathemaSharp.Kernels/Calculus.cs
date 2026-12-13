@@ -9,18 +9,23 @@ namespace MathemaSharp.Kernels;
 /// profile, vortex-shedding frequency) and available to any caller.</summary>
 public static class Calculus
 {
-    /// <summary>Cumulative trapezoid integral along the rows (down the <c>j</c> axis) of a grid <c>f[j, i]</c> with spacing <paramref name="h"/>: row 0 is zero and
-    /// <c>out[j, i] = out[j−1, i] + ½ (f[j, i] + f[j−1, i]) h</c>, the integral of each column from the first row. For a velocity field this is the stream function.</summary>
-    public static T[,] CumulativeTrapezoidAlongRows<T>(T[,] f, T h) where T : IFloatingPointIeee754<T>
+    /// <summary>Cumulative trapezoid integral along the rows (down the <c>j</c> axis) of a grid <c>f[j, i]</c> of <paramref name="rows"/> × <paramref name="columns"/> stored row by row,
+    /// with spacing <paramref name="h"/>: row 0 of <paramref name="result"/> is zero and <c>out[j, i] = out[j−1, i] + ½ (f[j, i] + f[j−1, i]) h</c>, the integral of each column
+    /// from the first row. For a velocity field this is the stream function. <paramref name="result"/> must not overlap <paramref name="f"/>.</summary>
+    public static void CumulativeTrapezoidAlongRows<T>(ReadOnlySpan<T> f, int rows, int columns, T h, Span<T> result) where T : IFloatingPointIeee754<T>
     {
-        ArgumentNullException.ThrowIfNull(f);
-        int rows = f.GetLength(0), cols = f.GetLength(1);
+        if (rows < 0 || columns < 0) throw new ArgumentOutOfRangeException(nameof(rows));
+        if (f.Length < (long)rows * columns) throw new ArgumentException("f is shorter than rows × columns.", nameof(f));
+        if (result.Length < (long)rows * columns) throw new ArgumentException("result is shorter than rows × columns.", nameof(result));
+        if (result.Overlaps(f)) throw new ArgumentException("result must not overlap f.", nameof(result));
         T half = T.CreateChecked(0.5);
-        var result = new T[rows, cols];
-        for (int i = 0; i < cols; i++)
+        if (rows > 0) result[..columns].Fill(T.Zero);
+        for (int i = 0; i < columns; i++)
             for (int j = 1; j < rows; j++)
-                result[j, i] = result[j - 1, i] + half * (f[j, i] + f[j - 1, i]) * h;
-        return result;
+            {
+                int at = j * columns + i;
+                result[at] = result[at - columns] + half * (f[at] + f[at - columns]) * h;
+            }
     }
 
     /// <summary>Linear interpolation of the table (<paramref name="xs"/>, <paramref name="ys"/>) at <paramref name="x"/>, with <paramref name="xs"/> increasing:

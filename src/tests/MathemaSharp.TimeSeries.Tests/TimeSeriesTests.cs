@@ -1,3 +1,4 @@
+using MathemaSharp.Arrays;
 using System.Numerics;
 using MathemaSharp.Core;
 using MathemaSharp.TimeSeries;
@@ -21,7 +22,7 @@ public class StatisticsTests
     {
         double[] gamma = [2.0, 1.2, 0.5, 0.1];
         var (phi, _, _) = SeriesStatistics.LevinsonDurbin(gamma, 3);
-        var toeplitz = new double[3, 3];
+        var toeplitz = NDArray<double>.Zeros(3, 3);
         for (var i = 0; i < 3; i++)
             for (var j = 0; j < 3; j++) toeplitz[i, j] = gamma[Math.Abs(i - j)];
         var direct = MatrixAlgebra.LeastSquares(toeplitz, gamma.AsSpan(1));
@@ -54,7 +55,7 @@ public class StatisticsTests
 
     [Fact] public void LeastSquaresRecoversExactLine()
     {
-        var x = new double[5, 2];
+        var x = NDArray<double>.Zeros(5, 2);
         var y = new double[5];
         for (var i = 0; i < 5; i++) { x[i, 0] = 1; x[i, 1] = i; y[i] = 3 - 2 * i; }
         var beta = MatrixAlgebra.LeastSquares(x, y);
@@ -234,7 +235,7 @@ public class VarTests
 {
     [Fact] public void FitRecoversBivariateVar1()
     {
-        var truth = new VarModel<double>([0.5, -0.2], [new double[,] { { 0.5, 0.2 }, { -0.1, 0.3 } }], new double[2, 2]);
+        var truth = new VarModel<double>([0.5, -0.2], [NDArray<double>.From(new double[,] { { 0.5, 0.2 }, { -0.1, 0.3 } })], NDArray<double>.Zeros(2, 2));
         var y = Simulation.Var(new Random(21), truth, 20_000, 1);
         var model = VarModel.Fit(y, 1);
         for (var i = 0; i < 2; i++)
@@ -246,9 +247,9 @@ public class VarTests
 
     [Fact] public void ForecastConvergesToStationaryMean()
     {
-        var a = new double[,] { { 0.5, 0.2 }, { -0.1, 0.3 } };
-        var model = new VarModel<double>([1, 1], [a], new double[2, 2]);
-        var f = model.Forecast(new double[,] { { 0, 0 } }, 200);
+        var a = NDArray<double>.From(new double[,] { { 0.5, 0.2 }, { -0.1, 0.3 } });
+        var model = new VarModel<double>([1, 1], [a], NDArray<double>.Zeros(2, 2));
+        var f = model.Forecast(NDArray<double>.From(new double[,] { { 0, 0 } }), 200);
         // μ = (I − A)⁻¹ c con I − A = [[0.5, −0.2], [0.1, 0.7]], det = 0.37, inversa = [[0.7, 0.2], [−0.1, 0.5]]/det.
         double det = 0.5 * 0.7 + 0.2 * 0.1;
         double mu0 = (0.7 * 1 + 0.2 * 1) / det, mu1 = (-0.1 * 1 + 0.5 * 1) / det;

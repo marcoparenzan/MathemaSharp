@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../libs/MathemaSharp.Core/MathemaSharp.Core.csproj" />
+    <ProjectReference Include="../../libs/MathemaSharp.Fluids/MathemaSharp.Fluids.csproj" />
     <ProjectReference Include="../../libs/MathemaSharp.Kernels/MathemaSharp.Kernels.csproj" />
     <ProjectReference Include="../../libs/MathemaSharp.Neural/MathemaSharp.Neural.csproj" />
     <ProjectReference Include="../../libs/MathemaSharp.Arrays/MathemaSharp.Arrays.csproj" />

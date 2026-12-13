@@ -145,7 +145,7 @@ public static class ArimaModel
     {
         var rows = w.Length - start;
         if (rows < 1 + p + q + 1) throw new ArgumentException("Series too short for the requested orders.");
-        var x = new T[rows, 1 + p + q];
+        var x = NDArray<T>.Zeros(rows, 1 + p + q);
         var target = new T[rows];
         for (var r = 0; r < rows; r++)
         {

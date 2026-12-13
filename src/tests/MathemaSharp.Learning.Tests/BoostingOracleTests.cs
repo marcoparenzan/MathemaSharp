@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Marco Parenzan
 // Licensed under the MIT License. See the LICENSE file in the project root.
+using MathemaSharp.Arrays;
 using System.Text.Json;
 using Xunit;
 
@@ -26,7 +27,7 @@ public class BoostingOracleTests
         double Number(string key, double fallback) => o.TryGetProperty(key, out var v) ? v.GetDouble() : fallback;
         bool missing = o.TryGetProperty("missing", out var m) && m.GetBoolean();
         string loss = c.GetProperty("loss").GetString()!;
-        double[,] x = Matrix(missing ? "xMissing" : "x"), test = Matrix(missing ? "testMissing" : "test");
+        NDArray<double> x = Matrix(missing ? "xMissing" : "x"), test = Matrix(missing ? "testMissing" : "test");
         double[] y = Vector(Root.GetProperty(loss == "Logistic" ? "label" : "y"));
         var tree = new TreeOptions<double>
         {
@@ -38,7 +39,7 @@ public class BoostingOracleTests
             : GradientBoosting.Fit(x, y, new BoostingOptions<double>
             {
                 Loss = Enum.Parse<BoostingLoss>(loss), Tree = tree, Rounds = (int)Number("rounds", 0), LearningRate = Number("eta", 0.1),
-                QuantileLevel = Number("level", 0.5), InitialScore = o.TryGetProperty("initial", out var s) ? s.GetDouble() : null,
+                QuantileLevel = Number("level", 0.5), InitialScore = o.TryGetProperty("initial", out var s) ? s.GetDouble() : double.NaN,
             }).Predict(test);
         double[] expected = Vector(c.GetProperty("prediction"));
         double worst = expected.Zip(actual, (e, a) => Math.Abs(e - a)).Max();
@@ -48,11 +49,11 @@ public class BoostingOracleTests
 
     static double[] Vector(JsonElement e) => e.EnumerateArray().Select(v => v.GetDouble()).ToArray();
 
-    static double[,] Matrix(string key)
+    static NDArray<double> Matrix(string key)
     {
         var rows = Root.GetProperty(key).EnumerateArray().Select(r => r.EnumerateArray().Select(v => v.ValueKind == JsonValueKind.Null ? double.NaN : v.GetDouble()).ToArray()).ToArray();
         var a = new double[rows.Length, rows[0].Length];
         for (int i = 0; i < rows.Length; i++) for (int j = 0; j < rows[i].Length; j++) a[i, j] = rows[i][j];
-        return a;
+        return NDArray<double>.From(a);
     }
 }

@@ -1,8 +1,8 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Description>Statistical foundations of forecasting, generic over IFloatingPointIeee754 (float, double, Half, Decimal32/64/128): ACF/PACF, reference forecasts and MASE, AR, ARIMA, exponential smoothing, Kalman, VAR, GARCH, STL, quantiles and pinball loss. With a non-generic double[] facade for PySharp.</Description>
-    <Version>0.2.1-net11-preview.1</Version>
+    <Version>0.3.0-net11-preview.1</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../MathemaSharp.Core/MathemaSharp.Core.csproj" />

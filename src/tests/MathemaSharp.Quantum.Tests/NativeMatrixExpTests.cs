@@ -1,3 +1,4 @@
+using MathemaSharp.Arrays;
 using System.Numerics;
 
 namespace MathemaSharp.Quantum.Tests;
@@ -12,13 +13,13 @@ public class NativeMatrixExpTests
         Assert.Equal(Complex<T>.One,zero[0,0]);
         Assert.Equal(Complex<T>.One,zero[1,1]);
         Assert.Equal(Complex<T>.Zero,zero[0,1]);
-        var diagonal=new ComplexMatrix<T>(new Complex<T>[,] {{Complex<T>.One,Complex<T>.Zero},{Complex<T>.Zero,new(-T.One,T.Zero)}});
+        var diagonal=new ComplexMatrix<T>(NDArray<Complex<T>>.From(new Complex<T>[,] {{Complex<T>.One,Complex<T>.Zero},{Complex<T>.Zero,new(-T.One,T.Zero)}}));
         var exp=QuantumAlgorithms.MatrixExp(diagonal);
         Assert.True(T.Abs(exp[0,0].Real-T.Exp(T.One))<=tolerance*T.Exp(T.One));
         Assert.True(T.Abs(exp[1,1].Real-T.Exp(-T.One))<=tolerance);
         // Nilpotent: exp(A)=I+A, even when the old computation of the factor 2^s overflowed on Half.
         var large=N(32768);
-        var nilpotent=new ComplexMatrix<T>(new Complex<T>[,] {{Complex<T>.Zero,new(large,T.Zero)},{Complex<T>.Zero,Complex<T>.Zero}});
+        var nilpotent=new ComplexMatrix<T>(NDArray<Complex<T>>.From(new Complex<T>[,] {{Complex<T>.Zero,new(large,T.Zero)},{Complex<T>.Zero,Complex<T>.Zero}}));
         var result=QuantumAlgorithms.MatrixExp(nilpotent);
         Assert.Equal(Complex<T>.One,result[0,0]);
         Assert.Equal(Complex<T>.One,result[1,1]);
@@ -45,7 +46,7 @@ public class NativeMatrixExpTests
         var tiny=Decimal128.One;
         for(var i=0;i<25;i++) tiny/=Decimal128.CreateChecked(10);
         var zero=Complex<Decimal128>.Zero;
-        var m=new ComplexMatrix<Decimal128>(new Complex<Decimal128>[,] {{zero,new(tiny,0)},{zero,zero}});
+        var m=new ComplexMatrix<Decimal128>(NDArray<Complex<Decimal128>>.From(new Complex<Decimal128>[,] {{zero,new(tiny,0)},{zero,zero}}));
         var exp=QuantumAlgorithms.MatrixExp(m);
         Assert.Equal(tiny,exp[0,1].Real);
     }
@@ -53,8 +54,8 @@ public class NativeMatrixExpTests
     [Fact]
     public void NonFiniteInputAndOverflowAreReported()
     {
-        Assert.Throws<ArgumentException>(()=>QuantumAlgorithms.MatrixExp(new ComplexMatrix<double>(new Complex<double>[,] {{new(double.NaN,0)}})));
+        Assert.Throws<ArgumentException>(()=>QuantumAlgorithms.MatrixExp(new ComplexMatrix<double>(NDArray<Complex<double>>.From(new Complex<double>[,] {{new(double.NaN,0)}}))));
         Assert.Throws<ArgumentException>(()=>QuantumAlgorithms.MatrixExp(new ComplexMatrix<double>(2,3)));
-        Assert.Throws<ArithmeticException>(()=>QuantumAlgorithms.MatrixExp(new ComplexMatrix<double>(new Complex<double>[,] {{new(1000,0)}})));
+        Assert.Throws<ArithmeticException>(()=>QuantumAlgorithms.MatrixExp(new ComplexMatrix<double>(NDArray<Complex<double>>.From(new Complex<double>[,] {{new(1000,0)}}))));
     }
 }

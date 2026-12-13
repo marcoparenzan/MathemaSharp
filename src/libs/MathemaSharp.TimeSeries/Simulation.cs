@@ -87,19 +87,19 @@ public static class Simulation
         return shocks[burnIn..];
     }
 
-    /// <summary>VAR with independent Gaussian noise of standard deviation sigma for each series. Result T[time, series].</summary>
-    public static T[,] Var<T>(Random random, VarModel<T> model, int n, T sigma, int burnIn = 200) where T : IFloatingPointIeee754<T>
+    /// <summary>VAR with independent Gaussian noise of standard deviation sigma for each series. Result [time, series].</summary>
+    public static NDArray<T> Var<T>(Random random, VarModel<T> model, int n, T sigma, int burnIn = 200) where T : IFloatingPointIeee754<T>
         => Var(random, model, n, sigma, StandardNormal<T>, burnIn);
 
     /// <summary>VAR with innovations in T; one call per series and instant, including the burn-in instants.</summary>
-    public static T[,] Var<T>(Random random, VarModel<T> model, int n, T sigma,
+    public static NDArray<T> Var<T>(Random random, VarModel<T> model, int n, T sigma,
         Func<Random, T> innovationSource, int burnIn = 200) where T : IFloatingPointIeee754<T>
     {
         ValidateSource(random, n, burnIn, innovationSource);
         ArgumentNullException.ThrowIfNull(model);
         var k = model.Dimension;
         var total = checked(n + burnIn);
-        var y = new T[total, k];
+        var y = NDArray<T>.Zeros(total, k);
         for (var t = 0; t < total; t++)
             for (var r = 0; r < k; r++)
             {
@@ -108,7 +108,7 @@ public static class Simulation
                     for (var c = 0; c < k; c++) value += model.Coefficients[lag - 1][r, c] * y[t - lag, c];
                 y[t, r] = value;
             }
-        var result = new T[n, k];
+        var result = NDArray<T>.Zeros(n, k);
         for (var t = 0; t < n; t++)
             for (var r = 0; r < k; r++) result[t, r] = y[burnIn + t, r];
         return result;

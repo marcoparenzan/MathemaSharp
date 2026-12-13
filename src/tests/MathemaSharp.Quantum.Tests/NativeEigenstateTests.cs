@@ -1,3 +1,4 @@
+using MathemaSharp.Arrays;
 using System.Numerics;
 
 namespace MathemaSharp.Quantum.Tests;
@@ -16,7 +17,7 @@ public class NativeEigenstateTests
         }
         foreach(var scale in new T[] {T.One,T.MaxValue/N(4),T.Epsilon})
         {
-            var h=new ComplexMatrix<T>(new Complex<T>[,] {{Complex<T>.Zero,new(scale,T.Zero)},{new(scale,T.Zero),Complex<T>.Zero}});
+            var h=new ComplexMatrix<T>(NDArray<Complex<T>>.From(new Complex<T>[,] {{Complex<T>.Zero,new(scale,T.Zero)},{new(scale,T.Zero),Complex<T>.Zero}}));
             var yes=QuantumAlgorithms.CheckEigenstate<T>(h,[Complex<T>.One,Complex<T>.One],tolerance);
             Assert.True(yes.IsEigenstate);
             Assert.True(T.Abs(yes.Eigenvalue.Real/scale-T.One)<=tolerance);
@@ -25,7 +26,7 @@ public class NativeEigenstateTests
         }
         Assert.True(QuantumAlgorithms.CheckEigenstate<T>(ComplexMatrix<T>.Zero(2,2),[Complex<T>.One,Complex<T>.Zero],T.Zero).IsEigenstate);
         var imaginary=new Complex<T>(T.Zero,T.One);
-        var nonHermitian=new ComplexMatrix<T>(new Complex<T>[,] {{imaginary,Complex<T>.Zero},{Complex<T>.Zero,Complex<T>.One}});
+        var nonHermitian=new ComplexMatrix<T>(NDArray<Complex<T>>.From(new Complex<T>[,] {{imaginary,Complex<T>.Zero},{Complex<T>.Zero,Complex<T>.One}}));
         var complexEigen=QuantumAlgorithms.CheckEigenstate<T>(nonHermitian,[Complex<T>.One,Complex<T>.Zero],tolerance);
         Assert.True(complexEigen.IsEigenstate);
         Assert.Equal(imaginary,complexEigen.Eigenvalue);

@@ -59,7 +59,7 @@ public class ReinforcementLearningTests
     [Fact]
     public void ValueIterationSatisfiesTheBellmanEquationAndAvoidsThePit()
     {
-        var world = new GridWorld(Map, slip: 0.2);
+        var world = new GridWorld<double>(Map, new() { Slip = 0.2 });
         var v = ReinforcementLearning.ValueIteration(world);
         for (int s = 0; s < world.States; s++)
             for (int a = 0; a < 4; a++)
@@ -72,9 +72,9 @@ public class ReinforcementLearningTests
     [Fact]
     public void QLearningIsExactInADeterministicCorridor()
     {
-        var world = new GridWorld(["S..G"], stepReward: 0);
+        var world = new GridWorld<double>(["S..G"], new() { StepReward = 0 });
         var (q, returns) = ReinforcementLearning.QLearning(world, new() { Episodes = 500, StepPower = 0.5, Exploration = 0.5, Discount = 0.9 });
-        var exact = ReinforcementLearning.ValueIteration(world, 0.9);
+        var exact = ReinforcementLearning.ValueIteration(world, new() { Discount = 0.9 });
         Assert.Equal(0.81, exact.Value(0), 12);
         for (int s = 0; s < 3; s++) Assert.Equal(exact.Value(s), q.Value(s), 6);
         Assert.All(returns, r => Assert.Equal(1, r));
@@ -83,7 +83,7 @@ public class ReinforcementLearningTests
     [Fact]
     public void QLearningFindsTheOptimalRouteWithoutKnowingTheLaw()
     {
-        var world = new GridWorld(Map);
+        var world = new GridWorld<double>(Map);
         var (q, returns) = ReinforcementLearning.QLearning(world, new() { Episodes = 4000, Exploration = 0.2, Seed = 1 });
         var exact = ReinforcementLearning.ValueIteration(world);
         Assert.Equal(exact.Value(world.Start), q.Value(world.Start), 2);
@@ -99,9 +99,9 @@ public class ReinforcementLearningTests
     [Fact]
     public void InvalidWorldsAreRejected()
     {
-        Assert.Throws<ArgumentException>(() => new GridWorld(["..G"]));
-        Assert.Throws<ArgumentException>(() => new GridWorld(["S.?"]));
-        Assert.Throws<ArgumentOutOfRangeException>(() => ReinforcementLearning.ValueIteration(new GridWorld(["SG"]), 0));
+        Assert.Throws<ArgumentException>(() => new GridWorld<double>(["..G"]));
+        Assert.Throws<ArgumentException>(() => new GridWorld<double>(["S.?"]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ReinforcementLearning.ValueIteration(new GridWorld<double>(["SG"]), new() { Discount = 0 }));
     }
 }
 

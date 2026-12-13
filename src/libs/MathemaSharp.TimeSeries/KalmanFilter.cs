@@ -11,19 +11,19 @@ namespace MathemaSharp.TimeSeries;
 /// </summary>
 public sealed class KalmanFilter<T> where T : IFloatingPointIeee754<T>
 {
-    private readonly T[,] _f, _q;
+    private readonly NDArray<T> _f, _q;
     private readonly T[] _h;
     private readonly T _r;
 
     public T[] State { get; private set; }
-    public T[,] Covariance { get; private set; }
+    public NDArray<T> Covariance { get; private set; }
     public T[] Gain { get; private set; }
 
-    public KalmanFilter(T[,] transition, T[,] processNoise, T[] observation, T observationNoise, T[] initialState, T[,] initialCovariance)
+    public KalmanFilter(NDArray<T> transition, NDArray<T> processNoise, T[] observation, T observationNoise, T[] initialState, NDArray<T> initialCovariance)
     {
         var n = initialState.Length;
-        if (transition.GetLength(0) != n || transition.GetLength(1) != n || processNoise.GetLength(0) != n || processNoise.GetLength(1) != n ||
-            observation.Length != n || initialCovariance.GetLength(0) != n || initialCovariance.GetLength(1) != n)
+        bool Square(NDArray<T> a) => a.Rank == 2 && a.Shape[0] == n && a.Shape[1] == n;
+        if (!Square(transition) || !Square(processNoise) || observation.Length != n || !Square(initialCovariance))
             throw new ArgumentException("Dimensioni incoerenti.");
         if (observationNoise < T.Zero) throw new ArgumentOutOfRangeException(nameof(observationNoise));
         _f = transition;
@@ -31,19 +31,16 @@ public sealed class KalmanFilter<T> where T : IFloatingPointIeee754<T>
         _h = observation;
         _r = observationNoise;
         State = (T[])initialState.Clone();
-        Covariance = (T[,])initialCovariance.Clone();
+        Covariance = initialCovariance.Copy();
         Gain = new T[n];
     }
 
     /// <summary>Predict: x ← F x, P ← F P Fᵀ + Q. Returns the forecast of y and its variance S = H P Hᵀ + R.</summary>
     public (T Prediction, T Variance) Predict()
     {
-        State = MatrixAlgebra.Multiply<T>(_f, State);
-        var p = MatrixAlgebra.Multiply(MatrixAlgebra.Multiply(_f, Covariance), MatrixAlgebra.Transpose(_f));
-        for (var i = 0; i < p.GetLength(0); i++)
-            for (var j = 0; j < p.GetLength(1); j++) p[i, j] += _q[i, j];
-        Covariance = p;
-        return (Dot(_h, State), Dot(_h, MatrixAlgebra.Multiply<T>(Covariance, _h)) + _r);
+        State = Times(_f, State);
+        Covariance = _f.MatMul(Covariance).MatMul(_f.Transpose()) + _q;
+        return (Dot(_h, State), Dot(_h, Times(Covariance, _h)) + _r);
     }
 
     /// <summary>
@@ -59,16 +56,16 @@ public sealed class KalmanFilter<T> where T : IFloatingPointIeee754<T>
             Gain = new T[n];
             return T.NaN;
         }
-        var ph = MatrixAlgebra.Multiply<T>(Covariance, _h);
+        var ph = Times(Covariance, _h);
         var s = Dot(_h, ph) + _r;
         var innovation = y - Dot(_h, State);
         Gain = new T[n];
         for (var i = 0; i < n; i++) Gain[i] = ph[i] / s;
         for (var i = 0; i < n; i++) State[i] += Gain[i] * innovation;
-        var a = MatrixAlgebra.Identity<T>(n);
+        var a = Combine.Identity<T>(n);
         for (var i = 0; i < n; i++)
             for (var j = 0; j < n; j++) a[i, j] -= Gain[i] * _h[j];
-        var joseph = MatrixAlgebra.Multiply(MatrixAlgebra.Multiply(a, Covariance), MatrixAlgebra.Transpose(a));
+        var joseph = a.MatMul(Covariance).MatMul(a.Transpose());
         for (var i = 0; i < n; i++)
             for (var j = 0; j < n; j++) joseph[i, j] += Gain[i] * _r * Gain[j];
         Covariance = joseph;
@@ -102,6 +99,8 @@ public sealed class KalmanFilter<T> where T : IFloatingPointIeee754<T>
     // Overload with arrays for callers without ReadOnlySpan support (reflection, PySharp: a ref struct cannot be passed through reflection).
     public (T[] Predictions, T[] PredictionVariances, T[] FilteredFirstState, T[] FirstGain, T LogLikelihood) Filter(T[] y) => Filter(y.AsSpan());
 
+    private static T[] Times(NDArray<T> matrix, T[] vector) => matrix.MatMul(NDArray<T>.Wrap(vector, vector.Length)).ToArray();
+
     private static T Dot(ReadOnlySpan<T> a, ReadOnlySpan<T> b)
     {
         var sum = T.Zero;
@@ -113,19 +112,21 @@ public sealed class KalmanFilter<T> where T : IFloatingPointIeee754<T>
 /// <summary>Ready-made state models and steady-state gain for <see cref="KalmanFilter{T}"/>.</summary>
 public static class KalmanFilter
 {
+    private static NDArray<T> Matrix<T>(int order, params T[] rowByRow) => NDArray<T>.Wrap(rowByRow, order, order);
+
     /// <summary>
     /// Local level (random walk + noise): ℓ_t = ℓ_{t−1} + η_t, y_t = ℓ_t + ε_t, with variances q and r.
     /// The state model whose optimal forecast is simple exponential smoothing.
     /// </summary>
     public static KalmanFilter<T> LocalLevel<T>(T q, T r, T initialLevel, T initialVariance) where T : IFloatingPointIeee754<T> =>
-        new(new T[,] { { T.One } }, new T[,] { { q } }, [T.One], r, [initialLevel], new T[,] { { initialVariance } });
+        new(Matrix(1, T.One), Matrix(1, q), [T.One], r, [initialLevel], Matrix(1, initialVariance));
 
     /// <summary>
     /// Local linear trend: level and slope, ℓ_t = ℓ_{t−1} + b_{t−1} + η, b_t = b_{t−1} + ζ. State counterpart of Holt's method.
     /// </summary>
     public static KalmanFilter<T> LocalLinearTrend<T>(T levelNoise, T slopeNoise, T r, T initialLevel, T initialSlope, T initialVariance) where T : IFloatingPointIeee754<T> =>
-        new(new T[,] { { T.One, T.One }, { T.Zero, T.One } }, new T[,] { { levelNoise, T.Zero }, { T.Zero, slopeNoise } }, [T.One, T.Zero], r,
-            [initialLevel, initialSlope], new T[,] { { initialVariance, T.Zero }, { T.Zero, initialVariance } });
+        new(Matrix(2, T.One, T.One, T.Zero, T.One), Matrix(2, levelNoise, T.Zero, T.Zero, slopeNoise), [T.One, T.Zero], r,
+            [initialLevel, initialSlope], Matrix(2, initialVariance, T.Zero, T.Zero, initialVariance));
 
     /// <summary>
     /// Steady-state gain of the local level. The prior covariance P satisfies the Riccati equation P = P − P²/(P+r) + q, that is P² − qP − qr = 0:

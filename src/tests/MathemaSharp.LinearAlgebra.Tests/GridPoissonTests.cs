@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Marco Parenzan
 // Licensed under the MIT License. See the LICENSE file in the project root.
+using MathemaSharp.Arrays;
 using System.Numerics;
 using MathemaSharp.LinearAlgebra;
 using Xunit;
@@ -9,10 +10,10 @@ namespace MathemaSharp.LinearAlgebra.Tests;
 public class GridPoissonTests
 {
     // laplacian p = -2 pi^2 sin(pi x) sin(pi y) on the unit square with p = 0 on the border has the solution p = sin(pi x) sin(pi y).
-    static (T[,] p, T[,] b, T[,] exact, T h) Problem<T>(int n) where T : IFloatingPointIeee754<T>
+    static (NDArray<T> p, NDArray<T> b, NDArray<T> exact, T h) Problem<T>(int n) where T : IFloatingPointIeee754<T>
     {
         T h = T.One / T.CreateChecked(n - 1);
-        var p = new T[n, n]; var b = new T[n, n]; var exact = new T[n, n];
+        var p = NDArray<T>.Zeros(n, n); var b = NDArray<T>.Zeros(n, n); var exact = NDArray<T>.Zeros(n, n);
         for (int j = 0; j < n; j++)
             for (int i = 0; i < n; i++)
             {
@@ -60,7 +61,7 @@ public class GridPoissonTests
     {
         // zero right-hand side, copy-the-neighbour boundary, constant initial guess: the solution stays that constant
         const int n = 12;
-        var p = new double[n, n]; var b = new double[n, n];
+        var p = NDArray<double>.Zeros(n, n); var b = NDArray<double>.Zeros(n, n);
         for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) p[j, i] = 3.5;
         GridPoisson.Sor(p, b, 0.1, 0.1, 1.7, 50, q =>
         {

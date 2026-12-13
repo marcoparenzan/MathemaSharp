@@ -149,7 +149,7 @@ sealed class Lab(ILogger<Lab> logger)
 
                         // Least squares on Hilbert 7×7 with right-hand side H·1: the solution is the vector of ones.
             const int n = 7;
-            var hilbert = new T[n, n];
+            var hilbert = MathemaSharp.Arrays.NDArray<T>.Zeros(n, n);
             var rhs = new T[n];
             for (var i = 0; i < n; i++)
                 for (var j = 0; j < n; j++) { hilbert[i, j] = T.One / N(i + j + 1); rhs[i] += hilbert[i, j]; }

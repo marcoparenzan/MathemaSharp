@@ -149,8 +149,8 @@ public sealed partial class NDArray<T>
     public Span<T> AsSpan() => !IsContiguous ? throw new InvalidOperationException("The view is not contiguous: use Copy() or ToArray().")
         : Size == 0 ? [] : Buffer.AsSpan(Offset, Size);
 
-    /// <summary>The elements in row-major order: the buffer itself when contiguous, a copy otherwise.</summary>
-    internal ReadOnlySpan<T> Contiguous() => IsContiguous ? AsSpan() : ToArray();
+    /// <summary>The elements in row-major order, to be read only: the buffer itself when contiguous, a copy otherwise.</summary>
+    public ReadOnlySpan<T> Contiguous() => IsContiguous ? AsSpan() : ToArray();
 
     /// <summary>A copy of the elements in row-major order.</summary>
     public T[] ToArray()

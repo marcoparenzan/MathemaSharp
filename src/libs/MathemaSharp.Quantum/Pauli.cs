@@ -1,4 +1,5 @@
 using System.Numerics;
+using MathemaSharp.Arrays;
 
 namespace MathemaSharp.Quantum;
 
@@ -7,23 +8,11 @@ public static class Pauli<T> where T : IFloatingPointIeee754<T>, IMinMaxValue<T>
 {
     public static ComplexMatrix<T> I => ComplexMatrix<T>.Identity(2);
 
-    public static ComplexMatrix<T> X => new(new Complex<T>[,]
-    {
-        { Complex<T>.Zero, Complex<T>.One },
-        { Complex<T>.One, Complex<T>.Zero }
-    });
+    public static ComplexMatrix<T> X => new(NDArray<Complex<T>>.Wrap([Complex<T>.Zero, Complex<T>.One, Complex<T>.One, Complex<T>.Zero], 2, 2));
 
-    public static ComplexMatrix<T> Y => new(new Complex<T>[,]
-    {
-        { Complex<T>.Zero, -Complex<T>.ImaginaryOne },
-        { Complex<T>.ImaginaryOne, Complex<T>.Zero }
-    });
+    public static ComplexMatrix<T> Y => new(NDArray<Complex<T>>.Wrap([Complex<T>.Zero, -Complex<T>.ImaginaryOne, Complex<T>.ImaginaryOne, Complex<T>.Zero], 2, 2));
 
-    public static ComplexMatrix<T> Z => new(new Complex<T>[,]
-    {
-        { Complex<T>.One, Complex<T>.Zero },
-        { Complex<T>.Zero, -Complex<T>.One }
-    });
+    public static ComplexMatrix<T> Z => new(NDArray<Complex<T>>.Wrap([Complex<T>.One, Complex<T>.Zero, Complex<T>.Zero, -Complex<T>.One], 2, 2));
 }
 
 /// <summary>Basis states and common combinations of a single qubit, as kets (array of two amplitudes).</summary>

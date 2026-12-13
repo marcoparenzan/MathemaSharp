@@ -1,3 +1,4 @@
+using MathemaSharp.Arrays;
 using System.Numerics;
 
 namespace MathemaSharp.Quantum.Tests;
@@ -11,7 +12,7 @@ public class NativeHermitianTests
         foreach(var scale in new T[] {T.One/N(100),T.One,T.MaxValue/N(4),T.Epsilon})
         {
             // H = scale * Y: composantes complexes, spectre ±scale.
-            var h=new ComplexMatrix<T>(new Complex<T>[,] {{Complex<T>.Zero,new(T.Zero,-scale)},{new(T.Zero,scale),Complex<T>.Zero}});
+            var h=new ComplexMatrix<T>(NDArray<Complex<T>>.From(new Complex<T>[,] {{Complex<T>.Zero,new(T.Zero,-scale)},{new(T.Zero,scale),Complex<T>.Zero}}));
             var (lp,vp,lm,vm)=QuantumAlgorithms.DiagonalizeHermitian2(h);
             Assert.True(T.Abs(lp/scale-T.One)<=tolerance);
             Assert.True(T.Abs(lm/scale+T.One)<=tolerance);
@@ -35,7 +36,7 @@ public class NativeHermitianTests
         Assert.Equal(T.Zero,zero.LambdaPlus);
         Assert.Equal(T.Zero,zero.LambdaMinus);
         Assert.Equal(Complex<T>.Zero,QuantumAlgorithms.InnerProduct<T>(zero.VectorPlus,zero.VectorMinus));
-        var diagonal=QuantumAlgorithms.DiagonalizeHermitian2(new ComplexMatrix<T>(new Complex<T>[,] {{new(-T.One,T.Zero),Complex<T>.Zero},{Complex<T>.Zero,new(T.One,T.Zero)}}));
+        var diagonal=QuantumAlgorithms.DiagonalizeHermitian2(new ComplexMatrix<T>(NDArray<Complex<T>>.From(new Complex<T>[,] {{new(-T.One,T.Zero),Complex<T>.Zero},{Complex<T>.Zero,new(T.One,T.Zero)}})));
         Assert.Equal(Complex<T>.One,diagonal.VectorPlus[1]);
         Assert.Equal(Complex<T>.Zero,diagonal.VectorPlus[0]);
     }
@@ -51,7 +52,7 @@ public class NativeHermitianTests
     {
         var tiny=Decimal128.One;
         for(var i=0;i<25;i++) tiny/=Decimal128.CreateChecked(10);
-        var h=new ComplexMatrix<Decimal128>(new Complex<Decimal128>[,] {{new(Decimal128.One,0),new(tiny,0)},{new(tiny,0),new(Decimal128.One,0)}});
+        var h=new ComplexMatrix<Decimal128>(NDArray<Complex<Decimal128>>.From(new Complex<Decimal128>[,] {{new(Decimal128.One,0),new(tiny,0)},{new(tiny,0),new(Decimal128.One,0)}}));
         var (lp,vp,lm,vm)=QuantumAlgorithms.DiagonalizeHermitian2(h);
         Assert.Equal(tiny,lp-Decimal128.One);
         Assert.Equal(tiny,Decimal128.One-lm);
@@ -67,9 +68,9 @@ public class NativeHermitianTests
     public void InvalidAndUnrepresentableInputsAreReported()
     {
         Assert.Throws<ArgumentException>(()=>QuantumAlgorithms.DiagonalizeHermitian2(ComplexMatrix<double>.Identity(3)));
-        Assert.Throws<ArgumentException>(()=>QuantumAlgorithms.DiagonalizeHermitian2(new ComplexMatrix<double>(new Complex<double>[,] {{new(double.NaN,0),Complex<double>.Zero},{Complex<double>.Zero,Complex<double>.One}})));
-        Assert.Throws<ArgumentException>(()=>QuantumAlgorithms.DiagonalizeHermitian2(new ComplexMatrix<double>(new Complex<double>[,] {{Complex<double>.One,Complex<double>.One},{Complex<double>.Zero,Complex<double>.One}})));
+        Assert.Throws<ArgumentException>(()=>QuantumAlgorithms.DiagonalizeHermitian2(new ComplexMatrix<double>(NDArray<Complex<double>>.From(new Complex<double>[,] {{new(double.NaN,0),Complex<double>.Zero},{Complex<double>.Zero,Complex<double>.One}}))));
+        Assert.Throws<ArgumentException>(()=>QuantumAlgorithms.DiagonalizeHermitian2(new ComplexMatrix<double>(NDArray<Complex<double>>.From(new Complex<double>[,] {{Complex<double>.One,Complex<double>.One},{Complex<double>.Zero,Complex<double>.One}}))));
         var huge=new Complex<double>(double.MaxValue,0);
-        Assert.Throws<ArithmeticException>(()=>QuantumAlgorithms.DiagonalizeHermitian2(new ComplexMatrix<double>(new Complex<double>[,] {{huge,huge},{huge,huge}})));
+        Assert.Throws<ArithmeticException>(()=>QuantumAlgorithms.DiagonalizeHermitian2(new ComplexMatrix<double>(NDArray<Complex<double>>.From(new Complex<double>[,] {{huge,huge},{huge,huge}}))));
     }
 }

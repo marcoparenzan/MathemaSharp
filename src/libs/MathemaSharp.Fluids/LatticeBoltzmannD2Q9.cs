@@ -2,6 +2,7 @@
 // Licensed under the MIT License. See the LICENSE file in the project root.
 using System.Numerics;
 using System.Runtime.InteropServices;
+using MathemaSharp.Arrays;
 using MathemaSharp.Kernels;
 
 namespace MathemaSharp.Fluids;
@@ -177,24 +178,27 @@ public sealed class LatticeBoltzmannD2Q9<T> where T : struct, IFloatingPointIeee
     }
 
     /// <summary>Vorticity (local rotation of the fluid) in units of U/D, indexed <c>[y, x]</c>: positive and negative values are opposite vortices. Zero at the border of the grid.</summary>
-    public T[,] Vorticity()
+    public NDArray<T> Vorticity()
     {
-        var ux = new T[Ny, Nx];
-        var uy = new T[Ny, Nx];
+        var ux = new T[Ny * Nx];
+        var uy = new T[Ny * Nx];
+        Array.Fill(ux, T.Zero);
+        Array.Fill(uy, T.Zero);
         for (int y = 0; y < Ny; y++)
         for (int x = 0; x < Nx; x++)
         {
             int n = y * Nx + x;
             if (Solid[n]) continue;
             var (a, b) = Velocity(n);
-            ux[y, x] = a; uy[y, x] = b;
+            ux[n] = a; uy[n] = b;
         }
-        var w = new T[Ny, Nx];
+        var w = new T[Ny * Nx];
+        Array.Fill(w, T.Zero);
         T twoU = T.CreateChecked(2) * InletSpeed;
         for (int y = 1; y < Ny - 1; y++)
         for (int x = 1; x < Nx - 1; x++)
-            w[y, x] = GridStencils.Curl(ux, uy, y, x) / twoU * Diameter;
-        return w;
+            w[y * Nx + x] = GridStencils.Curl<T>(ux, uy, Nx, y, x) / twoU * Diameter;
+        return NDArray<T>.Wrap(w, Ny, Nx);
     }
 
     /// <summary>Vortex shedding frequency from the probe (upward zero crossings after discarding the first half as transient), as the Strouhal number St = f·D/U.

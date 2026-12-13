@@ -1,3 +1,4 @@
+using MathemaSharp.Arrays;
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
@@ -56,7 +57,7 @@ public class IndependentOracleTests
     {
         using var oracle=Oracle();
         var row=oracle.RootElement.GetProperty("hilbert").EnumerateArray().Single(item=>item.GetProperty("n").GetInt32()==n);
-        var a=new T[n,n];
+        var a=NDArray<T>.Zeros(n,n);
         var matrix=row.GetProperty("matrix").EnumerateArray().ToArray();
         for(var i=0;i<n;i++)
         {
@@ -70,7 +71,7 @@ public class IndependentOracleTests
         {
             var error=x.Zip(expected,(actual,truth)=>T.Abs(actual-truth)).Aggregate(T.Zero,T.Max);
             Assert.True(error<=P<T>(solutionTolerance),$"{typeof(T).Name} H{n}: solution error={error}");
-            var ax=MatrixAlgebra.Multiply(a,x);
+            var ax=a.MatMul(NDArray<T>.Wrap(x,x.Length)).ToArray();
             var residual=ax.Zip(b,(actual,truth)=>actual-truth).ToArray();
             var relativeResidual=MatrixAlgebra.NormL2<T>(residual)/MatrixAlgebra.NormL2<T>(b);
             Assert.True(relativeResidual<=T.CreateChecked(256)*(T.BitIncrement(T.One)-T.One));
@@ -89,7 +90,7 @@ public class IndependentOracleTests
         using var oracle=Oracle();
         var row=oracle.RootElement.GetProperty("hilbert").EnumerateArray().Single(item=>item.GetProperty("n").GetInt32()==12);
         var matrix=row.GetProperty("matrix").EnumerateArray().ToArray();
-        var a=new double[12,12];
+        var a=NDArray<double>.Zeros(12,12);
         for(var i=0;i<12;i++)
         {
             var values=matrix[i].EnumerateArray().ToArray();
@@ -98,7 +99,7 @@ public class IndependentOracleTests
         var b=row.GetProperty("rhs").EnumerateArray().Select(item=>P<double>(item.GetString()!)).ToArray();
         var x=LuFactorization<double>.Create(a).Solve(b);
         var error=x.Max(value=>Math.Abs(value-1));
-        var residual=MatrixAlgebra.Multiply(a,x).Zip(b,(actual,truth)=>actual-truth).ToArray();
+        var residual=a.MatMul(NDArray<double>.Wrap(x,x.Length)).ToArray().Zip(b,(actual,truth)=>actual-truth).ToArray();
         Assert.True(error>1e-4,"Hilbert12 must not be presented as an accurate double solve.");
         Assert.True(MatrixAlgebra.NormL2<double>(residual)/MatrixAlgebra.NormL2<double>(b)<1e-12);
         Assert.Throws<ArgumentException>(()=>MatrixAlgebra.LeastSquares(a,b));

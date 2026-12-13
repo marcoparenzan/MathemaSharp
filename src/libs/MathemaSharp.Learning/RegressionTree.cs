@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Marco Parenzan
 // Licensed under the MIT License. See the LICENSE file in the project root.
 using System.Numerics;
+using MathemaSharp.Arrays;
 
 namespace MathemaSharp.Learning;
 
@@ -68,7 +69,7 @@ public sealed class RegressionTree<T> where T : IFloatingPointIeee754<T>
         }
     }
 
-    public T[] Predict(T[,] x) => Table.PredictRows(x, FeatureCount, Predict);
+    public T[] Predict(NDArray<T> x) => Table.PredictRows(x, FeatureCount, Predict);
 }
 
 /// <summary>Fits a single tree.</summary>
@@ -76,10 +77,11 @@ public static class RegressionTree
 {
     /// <summary>The least-squares regression tree (CART): each split is the one that reduces the squared error most, each leaf is the mean of its rows
     /// (shrunk by <c>n/(n+λ)</c> when <see cref="TreeOptions{T}.L2"/> is positive). Rows of <paramref name="x"/> are observations, columns are features; NaN is a missing value.</summary>
-    public static RegressionTree<T> Fit<T>(T[,] x, ReadOnlySpan<T> y, TreeOptions<T>? options = null) where T : IFloatingPointIeee754<T>
+    public static RegressionTree<T> Fit<T>(NDArray<T> x, ReadOnlySpan<T> y, TreeOptions<T>? options = null) where T : IFloatingPointIeee754<T>
     {
         options ??= new();
         options.Validate();
+        x = Table.Rows(x);
         Table.Check(x, y);
         var table = new Table<T>(x);
         // gradient of ½(y − f)² at f = 0: the Newton step −G/H is then the mean of y

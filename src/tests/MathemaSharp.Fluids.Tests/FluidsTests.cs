@@ -160,7 +160,7 @@ public class LatticeBoltzmannTests
         Assert.NotNull(st);
         Assert.InRange(st!.Value, 0.1, 0.4);   // St is about 0.2 for a cylinder at Re = 100
         var w = lbm.Vorticity();
-        Assert.Contains(w.Cast<double>(), v => Math.Abs(v) > 0.05);
+        Assert.Contains(w.ToArray(), v => Math.Abs(v) > 0.05);
     }
 
     [Fact]

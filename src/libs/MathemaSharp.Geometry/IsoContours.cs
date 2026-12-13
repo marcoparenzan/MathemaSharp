@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Marco Parenzan
 // Licensed under the MIT License. See the LICENSE file in the project root.
 using System.Numerics;
+using MathemaSharp.Arrays;
 namespace MathemaSharp.Geometry;
 
 /// <summary>Unconstrained coordinate record preserves existing INumber contour consumers, including decimal.</summary>
@@ -9,20 +10,21 @@ public static class IsoContours
 {
     /// <summary>Sample-index contours with fixed edge-order saddle pairing and optional exact-vertex zero-length segments.
     /// Unmasked values/levels must be finite within ±1e12; 1–100000 samples. Masked cells are skipped.</summary>
-    public static IReadOnlyList<Segment2<T>> MarchingSquares<T>(T[,] field,T level,bool[,]? mask=null,bool preserveDegenerateSegments=false) where T:IFloatingPointIeee754<T>
+    public static IReadOnlyList<Segment2<T>> MarchingSquares<T>(NDArray<T> field,T level,NDArray<bool>? mask=null,bool preserveDegenerateSegments=false) where T:IFloatingPointIeee754<T>
     {
         ArgumentNullException.ThrowIfNull(field);
-        if(field.GetLength(0)==0||field.GetLength(1)==0||field.LongLength>100000)throw new ArgumentException("Fields require 1 to 100000 samples.",nameof(field));
-        if(mask is not null&&(mask.GetLength(0)!=field.GetLength(0)||mask.GetLength(1)!=field.GetLength(1)))throw new ArgumentException("Mask dimensions must match samples.",nameof(mask));
+        if(field.Rank!=2||field.Size==0||field.Size>100000)throw new ArgumentException("Fields require 1 to 100000 samples.",nameof(field));
+        if(mask is not null&&!mask.Shape.SequenceEqual(field.Shape))throw new ArgumentException("Mask dimensions must match samples.",nameof(mask));
         // Compare in double only for this legacy magnitude guard, not the interpolation arithmetic.
-        for(var r=0;r<field.GetLength(0);r++)for(var c=0;c<field.GetLength(1);c++)if(mask?[r,c]!=true&&(!T.IsFinite(field[r,c])||double.CreateSaturating(T.Abs(field[r,c]))>1e12))throw new ArgumentException("Unmasked samples must be finite and within ±1e12.",nameof(field));
+        int rows=field.Shape[0],columns=field.Shape[1];
+        for(var r=0;r<rows;r++)for(var c=0;c<columns;c++)if(mask?[r,c]!=true&&(!T.IsFinite(field[r,c])||double.CreateSaturating(T.Abs(field[r,c]))>1e12))throw new ArgumentException("Unmasked samples must be finite and within ±1e12.",nameof(field));
         if(!T.IsFinite(level)||double.CreateSaturating(T.Abs(level))>1e12)throw new ArgumentOutOfRangeException(nameof(level));
-        var segments=Trace(field.GetLength(0),field.GetLength(1),(r,c)=>field[r,c],c=>T.CreateChecked(c),r=>T.CreateChecked(r),level,mask,false,preserveDegenerateSegments,false);
+        var segments=Trace(rows,columns,(r,c)=>field[r,c],c=>T.CreateChecked(c),r=>T.CreateChecked(r),level,mask,false,preserveDegenerateSegments,false);
         var result=new Segment2<T>[segments.Count];for(var i=0;i<result.Length;i++){var s=segments[i];result[i]=new(new(s.X1,s.Y1),new(s.X2,s.Y2));}return result;
     }
     /// <summary>Shared generic traversal. Callers own validation; edge convention and summed-corner nonfinite policy are explicit.
     /// INumber is intentionally retained for binary compatibility of legacy PlotSharp rectilinear APIs.</summary>
-    public static IReadOnlyList<ContourSegment<T>> Trace<T>(int rows,int columns,Func<int,int,T> sample,Func<int,T> x,Func<int,T> y,T level,bool[,]? mask,bool forwardOppositeEdges,bool preserveDegenerate,bool skipNonFiniteCornerSum) where T:INumber<T>
+    public static IReadOnlyList<ContourSegment<T>> Trace<T>(int rows,int columns,Func<int,int,T> sample,Func<int,T> x,Func<int,T> y,T level,NDArray<bool>? mask,bool forwardOppositeEdges,bool preserveDegenerate,bool skipNonFiniteCornerSum) where T:INumber<T>
     {
         var segments=new List<ContourSegment<T>>();
         for(int row=0;row+1<rows;row++)for(int col=0;col+1<columns;col++) {

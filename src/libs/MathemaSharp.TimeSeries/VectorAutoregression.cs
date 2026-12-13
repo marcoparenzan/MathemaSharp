@@ -5,31 +5,32 @@ namespace MathemaSharp.TimeSeries;
 
 /// <summary>
 /// VAR(p): Y_t = c + A_1 Y_{t−1} + … + A_p Y_{t−p} + ε_t, with Y_t a vector of k series. A_i[r,c] measures the effect of series c at lag i
-/// on series r: each series depends on its own lags and on those of the others (Sims, 1980). Data as T[time, series].
+/// on series r: each series depends on its own lags and on those of the others (Sims, 1980). Data as [time, series].
 /// </summary>
-public sealed record VarModel<T>(T[] Intercept, T[][,] Coefficients, T[,] ResidualCovariance) where T : IFloatingPointIeee754<T>
+public sealed record VarModel<T>(T[] Intercept, NDArray<T>[] Coefficients, NDArray<T> ResidualCovariance) where T : IFloatingPointIeee754<T>
 {
     public int Order => Coefficients.Length;
     public int Dimension => Intercept.Length;
 
     /// <summary>Recursive forecast: result[h, series].</summary>
-    public T[,] Forecast(T[,] history, int horizon)
+    public NDArray<T> Forecast(NDArray<T> history, int horizon)
     {
-        if (history.GetLength(1) != Dimension || history.GetLength(0) < Order) throw new ArgumentException("Storia incompatibile.");
+        ArgumentNullException.ThrowIfNull(history);
+        if (history.Rank != 2 || history.Shape[1] != Dimension || history.Shape[0] < Order) throw new ArgumentException("Storia incompatibile.");
         var rows = new List<T[]>();
-        for (var t = history.GetLength(0) - Order; t < history.GetLength(0); t++)
+        for (var t = history.Shape[0] - Order; t < history.Shape[0]; t++)
         {
             var row = new T[Dimension];
             for (var c = 0; c < Dimension; c++) row[c] = history[t, c];
             rows.Add(row);
         }
-        var result = new T[horizon, Dimension];
+        var result = NDArray<T>.Zeros(horizon, Dimension);
         for (var h = 0; h < horizon; h++)
         {
             var next = (T[])Intercept.Clone();
             for (var lag = 1; lag <= Order; lag++)
             {
-                var contribution = MatrixAlgebra.Multiply<T>(Coefficients[lag - 1], rows[^lag]);
+                var contribution = Coefficients[lag - 1].MatMul(NDArray<T>.Wrap(rows[^lag], Dimension)).ToArray();
                 for (var c = 0; c < Dimension; c++) next[c] += contribution[c];
             }
             rows.Add(next);
@@ -63,14 +64,16 @@ public static class VarModel
     /// Equation-by-equation OLS: with the same regressors in every equation it coincides with the SUR/GLS estimator (Zellner).
     /// Residual covariance with divisor T − kp − 1.
     /// </summary>
-    public static VarModel<T> Fit<T>(T[,] y, int order) where T : IFloatingPointIeee754<T>
+    public static VarModel<T> Fit<T>(NDArray<T> y, int order) where T : IFloatingPointIeee754<T>
     {
-        int n = y.GetLength(0), k = y.GetLength(1);
+        ArgumentNullException.ThrowIfNull(y);
+        if (y.Rank != 2) throw new ArgumentException("Data as [time, series] are expected.", nameof(y));
+        int n = y.Shape[0], k = y.Shape[1];
         if (order < 1) throw new ArgumentOutOfRangeException(nameof(order));
         var rows = n - order;
         var columns = 1 + k * order;
         if (rows <= columns) throw new ArgumentException("Series too short for the order and dimension.");
-        var x = new T[rows, columns];
+        var x = NDArray<T>.Zeros(rows, columns);
         for (var r = 0; r < rows; r++)
         {
             var t = order + r;
@@ -79,9 +82,9 @@ public static class VarModel
                 for (var c = 0; c < k; c++) x[r, 1 + (lag - 1) * k + c] = y[t - lag, c];
         }
         var intercept = new T[k];
-        var coefficients = new T[order][,];
-        for (var lag = 0; lag < order; lag++) coefficients[lag] = new T[k, k];
-        var residuals = new T[rows, k];
+        var coefficients = new NDArray<T>[order];
+        for (var lag = 0; lag < order; lag++) coefficients[lag] = NDArray<T>.Zeros(k, k);
+        var residuals = NDArray<T>.Zeros(rows, k);
         for (var eq = 0; eq < k; eq++)
         {
             var target = new T[rows];
@@ -90,10 +93,10 @@ public static class VarModel
             intercept[eq] = beta[0];
             for (var lag = 0; lag < order; lag++)
                 for (var c = 0; c < k; c++) coefficients[lag][eq, c] = beta[1 + lag * k + c];
-            var fitted = MatrixAlgebra.Multiply<T>(x, beta);
+            var fitted = x.MatMul(NDArray<T>.Wrap(beta, columns)).ToArray();
             for (var r = 0; r < rows; r++) residuals[r, eq] = target[r] - fitted[r];
         }
-        var covariance = MatrixAlgebra.Multiply(MatrixAlgebra.Transpose(residuals), residuals);
+        var covariance = residuals.Transpose().MatMul(residuals);
         var dof = N<T>(rows - columns);
         for (var i = 0; i < k; i++)
             for (var j = 0; j < k; j++) covariance[i, j] /= dof;

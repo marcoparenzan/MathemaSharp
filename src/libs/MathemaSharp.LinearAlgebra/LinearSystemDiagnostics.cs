@@ -1,4 +1,5 @@
 using System.Numerics;
+using MathemaSharp.Arrays;
 
 namespace MathemaSharp.LinearAlgebra;
 
@@ -24,24 +25,25 @@ public sealed record LinearSolveReport<T>(T[] Solution, T RelativeResidualInfini
 /// It does not estimate the error component by component and performs no refinement. Unrepresentable inputs and intermediates are rejected.</remarks>
 public static class LinearSystemDiagnostics
 {
-    public static LinearSolveReport<T> Solve<T>(T[,] matrix, ReadOnlySpan<T> rhs) where T : IFloatingPointIeee754<T>
+    public static LinearSolveReport<T> Solve<T>(NDArray<T> matrix, ReadOnlySpan<T> rhs) where T : IFloatingPointIeee754<T>
     {
         var factor = LuFactorization<T>.Create(matrix);
         var n = factor.Order;
         var solution = factor.Solve(rhs);
         foreach (var value in solution)
             if (!T.IsFinite(value)) throw new ArithmeticException("Soluzione non rappresentabile.");
+        var values = matrix.Contiguous();
         var scale = T.Zero;
-        foreach (var value in matrix) scale = T.Max(scale, T.Abs(value));
-        var normalized = new T[n, n];
+        foreach (var value in values) scale = T.Max(scale, T.Abs(value));
+        var normalized = new T[n * n];
         var normA = T.Zero;
         for (var i = 0; i < n; i++)
         {
             var rowSum = T.Zero;
             for (var j = 0; j < n; j++)
             {
-                normalized[i,j] = matrix[i,j] / scale;
-                rowSum += T.Abs(normalized[i,j]);
+                normalized[i*n+j] = values[i*n+j] / scale;
+                rowSum += T.Abs(normalized[i*n+j]);
             }
             normA = T.Max(normA, rowSum);
         }
@@ -66,7 +68,7 @@ public static class LinearSystemDiagnostics
             {
                 var value = -b[i] / vectorScale;
                 for (var j = 0; j < n; j++)
-                    value = T.FusedMultiplyAdd(normalized[i,j], solution[j] / vectorScale, value);
+                    value = T.FusedMultiplyAdd(normalized[i*n+j], solution[j] / vectorScale, value);
                 if (!T.IsFinite(value)) throw new ArithmeticException("Residuo non rappresentabile.");
                 residualNorm = T.Max(residualNorm, T.Abs(value));
                 normB = T.Max(normB, T.Abs(b[i] / vectorScale));

@@ -1,3 +1,4 @@
+using MathemaSharp.Arrays;
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
@@ -10,7 +11,7 @@ public class LinearDiagnosticsTests
     private static void Verify<T>() where T:IFloatingPointIeee754<T>
     {
         T N(int n)=>T.CreateChecked(n);
-        T[,] a={{N(2),T.Zero},{T.Zero,N(4)}};
+        var a=NDArray<T>.From(new T[,]{{N(2),T.Zero},{T.Zero,N(4)}});
         var report=LinearSystemDiagnostics.Solve<T>(a,[N(2),N(8)]);
         Assert.Equal(new T[] {T.One,N(2)},report.Solution);
         Assert.Equal(T.Zero,report.RelativeResidualInfinity);
@@ -35,7 +36,7 @@ public class LinearDiagnosticsTests
     [Theory] [InlineData(1e-200)] [InlineData(1e200)]
     public void GlobalScalingDoesNotChangeCondition(double scale)
     {
-        var report=LinearSystemDiagnostics.Solve<double>(new double[,] {{2*scale,0},{0,4*scale}},[2*scale,8*scale]);
+        var report=LinearSystemDiagnostics.Solve<double>(NDArray<double>.From(new double[,] {{2*scale,0},{0,4*scale}}),[2*scale,8*scale]);
         Assert.Equal(2d,report.ConditionInfinityEstimate,12);
         Assert.Equal(1d,report.Solution[0],12);
         Assert.Equal(2d,report.Solution[1],12);
@@ -54,7 +55,7 @@ public class LinearDiagnosticsTests
         using var oracle=Oracle();
         var row=oracle.RootElement.GetProperty("hilbert").EnumerateArray().Single(r=>r.GetProperty("n").GetInt32()==n);
         var rows=row.GetProperty("matrix").EnumerateArray().ToArray();
-        var a=new T[n,n];
+        var a=NDArray<T>.Zeros(n,n);
         for(var i=0;i<n;i++){var values=rows[i].EnumerateArray().ToArray();for(var j=0;j<n;j++)a[i,j]=P(values[j].GetString()!);}
         var b=row.GetProperty("rhs").EnumerateArray().Select(v=>P(v.GetString()!)).ToArray();
         condition=P(row.GetProperty("condition_infinity").GetString()!);
@@ -89,9 +90,9 @@ public class LinearDiagnosticsTests
     [Fact]
     public void InvalidInputsAndUnrepresentableSolutionsAreRejected()
     {
-        Assert.Throws<ArgumentException>(()=>LinearSystemDiagnostics.Solve<double>(new double[,] {{1}},[]));
-        Assert.Throws<ArgumentException>(()=>LinearSystemDiagnostics.Solve<double>(new double[,] {{double.NaN}},[1]));
-        Assert.Throws<ArgumentException>(()=>LinearSystemDiagnostics.Solve<double>(new double[,] {{1}},[double.PositiveInfinity]));
-        Assert.Throws<ArithmeticException>(()=>LinearSystemDiagnostics.Solve<double>(new double[,] {{1e-300}},[1e300]));
+        Assert.Throws<ArgumentException>(()=>LinearSystemDiagnostics.Solve<double>(NDArray<double>.From(new double[,] {{1}}),[]));
+        Assert.Throws<ArgumentException>(()=>LinearSystemDiagnostics.Solve<double>(NDArray<double>.From(new double[,] {{double.NaN}}),[1]));
+        Assert.Throws<ArgumentException>(()=>LinearSystemDiagnostics.Solve<double>(NDArray<double>.From(new double[,] {{1}}),[double.PositiveInfinity]));
+        Assert.Throws<ArithmeticException>(()=>LinearSystemDiagnostics.Solve<double>(NDArray<double>.From(new double[,] {{1e-300}}),[1e300]));
     }
 }

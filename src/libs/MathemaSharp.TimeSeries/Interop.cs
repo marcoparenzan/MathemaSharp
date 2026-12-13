@@ -117,23 +117,13 @@ public static class Var
 
     public static bool IsStableOrder1Bivariate(VarModel<double> model) => model.IsStableOrder1Bivariate();
 
-    internal static double[,] Unflatten(double[] flat, int rows, int cols)
+    internal static NDArray<double> Unflatten(double[] flat, int rows, int cols)
     {
         if (flat.Length != rows * cols) throw new ArgumentException($"Expected {rows}×{cols} = {rows * cols} values, received {flat.Length}.");
-        var result = new double[rows, cols];
-        for (var i = 0; i < rows; i++)
-            for (var j = 0; j < cols; j++) result[i, j] = flat[i * cols + j];
-        return result;
+        return NDArray<double>.From(flat, rows, cols);
     }
 
-    internal static double[] Flatten(double[,] matrix)
-    {
-        int rows = matrix.GetLength(0), cols = matrix.GetLength(1);
-        var result = new double[rows * cols];
-        for (var i = 0; i < rows; i++)
-            for (var j = 0; j < cols; j++) result[i * cols + j] = matrix[i, j];
-        return result;
-    }
+    internal static double[] Flatten(NDArray<double> matrix) => matrix.ToArray();
 }
 
 /// <summary>GARCH(1,1). The returned models have methods with arrays: ConditionalVariances, LogLikelihood, ForecastVariance.</summary>

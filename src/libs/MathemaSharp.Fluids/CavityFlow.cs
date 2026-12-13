@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Marco Parenzan
 // Licensed under the MIT License. See the LICENSE file in the project root.
 using System.Numerics;
+using MathemaSharp.Arrays;
 using MathemaSharp.Kernels;
 using MathemaSharp.LinearAlgebra;
 
@@ -28,9 +29,10 @@ public sealed class CavityFlow<T> where T : struct, IFloatingPointIeee754<T>
     public T Dx { get; }
     public T Reynolds => LidSpeed * L / Nu;
 
-    public T[,] U { get; }
-    public T[,] V { get; }
-    public T[,] P { get; }
+    /// <summary>The velocity components and the pressure, [N, N]: the grids the solver works on.</summary>
+    public NDArray<T> U { get; }
+    public NDArray<T> V { get; }
+    public NDArray<T> P { get; }
 
     public T Time { get; private set; } = T.Zero;
     public int Step { get; private set; }
@@ -39,7 +41,9 @@ public sealed class CavityFlow<T> where T : struct, IFloatingPointIeee754<T>
     public List<(T Time, T Energy)> EnergyHistory { get; } = new();
 
     private readonly int _pressureIterations;
-    private readonly T[,] _un, _vn, _b;
+    // The same grids row by row, and the work grids.
+    private readonly T[] _u, _v, _p, _un, _vn, _b;
+    private readonly NDArray<T> _rightHandSide;   // _b as a grid
     private readonly T _omega, _peclet;
 
     /// <param name="n">Points per side (at least 3).</param>
@@ -64,8 +68,11 @@ public sealed class CavityFlow<T> where T : struct, IFloatingPointIeee754<T>
         _omega = T.CreateChecked(1.7);
         _peclet = T.CreateChecked(2);
 
-        U = new T[n, n]; V = new T[n, n]; P = new T[n, n];
-        _un = new T[n, n]; _vn = new T[n, n]; _b = new T[n, n];
+        _u = new T[n * n]; _v = new T[n * n]; _p = new T[n * n];
+        _un = new T[n * n]; _vn = new T[n * n]; _b = new T[n * n];
+        Array.Fill(_u, T.Zero); Array.Fill(_v, T.Zero); Array.Fill(_p, T.Zero);
+        U = NDArray<T>.Wrap(_u, n, n); V = NDArray<T>.Wrap(_v, n, n); P = NDArray<T>.Wrap(_p, n, n);
+        _rightHandSide = NDArray<T>.Wrap(_b, n, n);
         ApplyVelocityBoundaries();
     }
 
@@ -92,40 +99,42 @@ public sealed class CavityFlow<T> where T : struct, IFloatingPointIeee754<T>
         int n = N;
         T dx = Dx, dy = Dx, dt = Dt, rho = Rho, nu = Nu;
         T two = T.CreateChecked(2), twoDx = two * dx, twoDy = two * dy;
-        Array.Copy(U, _un, U.Length);
-        Array.Copy(V, _vn, V.Length);
+        T[] next = _u, nextV = _v, p = _p;
+        _u.CopyTo(_un, 0);
+        _v.CopyTo(_vn, 0);
 
         // 1) Right-hand side of the Poisson equation: forces the divergence to zero
         for (int j = 1; j < n - 1; j++)
         for (int i = 1; i < n - 1; i++)
         {
-            T dudx = GridStencils.CentralX(_un, j, i, twoDx);
-            T dvdy = GridStencils.CentralY(_vn, j, i, twoDy);
-            T dudy = GridStencils.CentralY(_un, j, i, twoDy);
-            T dvdx = GridStencils.CentralX(_vn, j, i, twoDx);
-            _b[j, i] = rho * ((dudx + dvdy) / dt - dudx * dudx - two * dudy * dvdx - dvdy * dvdy);
+            T dudx = GridStencils.CentralX<T>(_un, n, j, i, twoDx);
+            T dvdy = GridStencils.CentralY<T>(_vn, n, j, i, twoDy);
+            T dudy = GridStencils.CentralY<T>(_un, n, j, i, twoDy);
+            T dvdx = GridStencils.CentralX<T>(_vn, n, j, i, twoDx);
+            _b[j * n + i] = rho * ((dudx + dvdy) / dt - dudx * dudx - two * dudy * dvdx - dvdy * dvdy);
         }
 
         // 2) Poisson for the pressure by successive over-relaxation; walls: zero pressure gradient, at the top the reference pressure 0
-        GridPoisson.Sor(P, _b, dx, dy, _omega, _pressureIterations, ApplyPressureBoundaries);
+        GridPoisson.Sor(P, _rightHandSide, dx, dy, _omega, _pressureIterations, ApplyPressureBoundaries);
 
         // 3) Momentum: convection + pressure gradient + viscous diffusion
         T dx2 = dx * dx, dy2 = dy * dy, maxChange = T.Zero;
         for (int j = 1; j < n - 1; j++)
         for (int i = 1; i < n - 1; i++)
         {
-            T u = _un[j, i], v = _vn[j, i];
-            T lapU = GridStencils.Laplacian(_un, j, i, dx2, dy2);
-            T lapV = GridStencils.Laplacian(_vn, j, i, dx2, dy2);
-            T convU = GridStencils.HybridAdvection(_un, j, i, u, v, dx, dy, nu, _peclet);
-            T convV = GridStencils.HybridAdvection(_vn, j, i, u, v, dx, dy, nu, _peclet);
-            T dpdx = GridStencils.CentralX(P, j, i, twoDx);
-            T dpdy = GridStencils.CentralY(P, j, i, twoDy);
+            int at = j * n + i;
+            T u = _un[at], v = _vn[at];
+            T lapU = GridStencils.Laplacian<T>(_un, n, j, i, dx2, dy2);
+            T lapV = GridStencils.Laplacian<T>(_vn, n, j, i, dx2, dy2);
+            T convU = GridStencils.HybridAdvection<T>(_un, n, j, i, u, v, dx, dy, nu, _peclet);
+            T convV = GridStencils.HybridAdvection<T>(_vn, n, j, i, u, v, dx, dy, nu, _peclet);
+            T dpdx = GridStencils.CentralX<T>(p, n, j, i, twoDx);
+            T dpdy = GridStencils.CentralY<T>(p, n, j, i, twoDy);
 
-            U[j, i] = u + dt * (-convU - dpdx / rho + nu * lapU);
-            V[j, i] = v + dt * (-convV - dpdy / rho + nu * lapV);
+            next[at] = u + dt * (-convU - dpdx / rho + nu * lapU);
+            nextV[at] = v + dt * (-convV - dpdy / rho + nu * lapV);
 
-            maxChange = T.Max(maxChange, T.Max(T.Abs(U[j, i] - u), T.Abs(V[j, i] - v)));
+            maxChange = T.Max(maxChange, T.Max(T.Abs(next[at] - u), T.Abs(nextV[at] - v)));
         }
 
         ApplyVelocityBoundaries();
@@ -134,15 +143,16 @@ public sealed class CavityFlow<T> where T : struct, IFloatingPointIeee754<T>
         return maxChange;
     }
 
-    private void ApplyPressureBoundaries(T[,] p)
+    private void ApplyPressureBoundaries(NDArray<T> pressure)
     {
         int n = N;
+        var p = pressure.AsSpan();
         for (int k = 0; k < n; k++)
         {
-            p[k, n - 1] = p[k, n - 2];
-            p[k, 0] = p[k, 1];
-            p[0, k] = p[1, k];
-            p[n - 1, k] = T.Zero;
+            p[k * n + n - 1] = p[k * n + n - 2];
+            p[k * n] = p[k * n + 1];
+            p[k] = p[n + k];
+            p[(n - 1) * n + k] = T.Zero;
         }
     }
 
@@ -151,10 +161,10 @@ public sealed class CavityFlow<T> where T : struct, IFloatingPointIeee754<T>
         int n = N;
         for (int k = 0; k < n; k++)
         {
-            U[0, k] = T.Zero; V[0, k] = T.Zero;            // bottom
-            U[k, 0] = T.Zero; V[k, 0] = T.Zero;            // left
-            U[k, n - 1] = T.Zero; V[k, n - 1] = T.Zero;    // right
-            U[n - 1, k] = LidSpeed; V[n - 1, k] = T.Zero;  // sliding lid
+            _u[k] = T.Zero; _v[k] = T.Zero;                                  // bottom
+            _u[k * n] = T.Zero; _v[k * n] = T.Zero;                          // left
+            _u[k * n + n - 1] = T.Zero; _v[k * n + n - 1] = T.Zero;          // right
+            _u[(n - 1) * n + k] = LidSpeed; _v[(n - 1) * n + k] = T.Zero;    // sliding lid
         }
     }
 
@@ -162,25 +172,27 @@ public sealed class CavityFlow<T> where T : struct, IFloatingPointIeee754<T>
     public T KineticEnergy()
     {
         var squares = new T[N * N];
-        int p = 0;
-        for (int j = 0; j < N; j++)
-            for (int i = 0; i < N; i++, p++) squares[p] = U[j, i] * U[j, i] + V[j, i] * V[j, i];
+        for (int at = 0; at < squares.Length; at++) squares[at] = _u[at] * _u[at] + _v[at] * _v[at];
         var sum = new T[1];
         Reductions.Sum<T>(squares, Lane.Flat(squares.Length), sum);
         return T.CreateChecked(0.5) * Rho * sum[0] * Dx * Dx;
     }
 
-    /// <summary>Magnitude of the velocity at every point.</summary>
-    public T[,] Speed()
+    /// <summary>Magnitude of the velocity at every point, [N, N].</summary>
+    public NDArray<T> Speed()
     {
-        var s = new T[N, N];
-        for (int j = 0; j < N; j++)
-            for (int i = 0; i < N; i++) s[j, i] = T.Sqrt(U[j, i] * U[j, i] + V[j, i] * V[j, i]);
-        return s;
+        var s = new T[N * N];
+        for (int at = 0; at < s.Length; at++) s[at] = T.Sqrt(_u[at] * _u[at] + _v[at] * _v[at]);
+        return NDArray<T>.Wrap(s, N, N);
     }
 
-    /// <summary>Stream function ψ: its level curves are the streamlines (the cumulative trapezoid integral of u up the columns).</summary>
-    public T[,] StreamFunction() => Calculus.CumulativeTrapezoidAlongRows(U, Dx);
+    /// <summary>Stream function ψ, [N, N]: its level curves are the streamlines (the cumulative trapezoid integral of u up the columns).</summary>
+    public NDArray<T> StreamFunction()
+    {
+        var psi = new T[N * N];
+        Calculus.CumulativeTrapezoidAlongRows<T>(_u, N, N, Dx, psi);
+        return NDArray<T>.Wrap(psi, N, N);
+    }
 
     /// <summary>Profile of u along the vertical x = L/2, in units of the lid speed, with y in units of L (for the comparison with Ghia et al.).</summary>
     public (T[] Y, T[] U) VerticalCenterline()
@@ -194,12 +206,12 @@ public sealed class CavityFlow<T> where T : struct, IFloatingPointIeee754<T>
         for (int j = 0; j < N; j++)
         {
             ys[j] = T.CreateChecked(j) * Dx / L;
-            us[j] = ((T.One - w) * U[j, i0] + w * U[j, i0 + 1]) / LidSpeed;
+            us[j] = ((T.One - w) * _u[j * N + i0] + w * _u[j * N + i0 + 1]) / LidSpeed;
         }
         return (ys, us);
     }
 
     /// <summary>Mean divergence (root mean square), dimensionless (· L/U): how well ∇·u = 0 is respected. The rows under the lid are excluded: at the top corners the velocity
     /// jumps from 0 to U, a singularity of the problem itself, not of the method.</summary>
-    public T RmsDivergence() => GridStencils.RmsDivergence(U, V, Dx, Dx, 1, N - 3, 1, N - 1) * L / LidSpeed;
+    public T RmsDivergence() => GridStencils.RmsDivergence<T>(_u, _v, N, Dx, Dx, 1, N - 3, 1, N - 1) * L / LidSpeed;
 }

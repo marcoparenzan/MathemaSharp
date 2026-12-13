@@ -1,9 +1,10 @@
 using System.Numerics;
+using MathemaSharp.Arrays;
 namespace MathemaSharp.LinearAlgebra;
 
 /// <summary>
-/// Minimal real linear algebra on <c>T[,]</c>, generic over <c>T : IFloatingPointIeee754&lt;T&gt;</c>: just enough for regressions with few
-/// regressors and filters with a small state. It is not a BLAS: for generic N-dimensional arrays use NDSharp (bridge: NDSharp.Mathema, in the NDSharp repository).
+/// Norms, the 2×2 formulas and QR least squares on <see cref="NDArray{T}"/>, generic over <c>T : IFloatingPointIeee754&lt;T&gt;</c>.
+/// Products, transposes and identities are those of <c>MathemaSharp.Arrays</c>.
 /// </summary>
 public static class MatrixAlgebra
 {
@@ -32,25 +33,27 @@ public static class MatrixAlgebra
         return norm;
     }
 
-    public static T FrobeniusNorm<T>(T[,] a) where T : IFloatingPointIeee754<T>
+    /// <summary>The Euclidean norm of all the elements.</summary>
+    public static T FrobeniusNorm<T>(NDArray<T> a) where T : IFloatingPointIeee754<T>
     {
+        ArgumentNullException.ThrowIfNull(a);
         var norm = T.Zero;
-        foreach (var value in a) norm = T.Hypot(norm, value);
+        foreach (var value in a.Contiguous()) norm = T.Hypot(norm, value);
         return norm;
     }
 
-    public static T Determinant2x2<T>(T[,] a) where T : IFloatingPointIeee754<T>
+    public static T Determinant2x2<T>(NDArray<T> a) where T : IFloatingPointIeee754<T>
     {
         Require2x2(a);
         return a[0, 0] * a[1, 1] - a[0, 1] * a[1, 0];
     }
 
     /// <summary>Educational 2×2 inverse. Rejects non-finite inputs and nearly singular matrices on the normalised scale.</summary>
-    public static T[,] Inverse2x2<T>(T[,] a) where T : IFloatingPointIeee754<T>
+    public static NDArray<T> Inverse2x2<T>(NDArray<T> a) where T : IFloatingPointIeee754<T>
     {
         Require2x2(a);
         var scale = T.Zero;
-        foreach (var value in a)
+        foreach (var value in a.Contiguous())
         {
             if (!T.IsFinite(value)) throw new ArgumentException("Servono elementi finiti.");
             scale = T.Max(scale, T.Abs(value));
@@ -63,50 +66,14 @@ public static class MatrixAlgebra
         var det = p * s - q * r;
         if (T.Abs(det) <= T.CreateChecked(32) * (T.BitIncrement(T.One) - T.One))
             throw new ArgumentException("Matrice singolare o numericamente quasi singolare.");
-        return new T[,] { { (s / det) / scale, (-q / det) / scale }, { (-r / det) / scale, (p / det) / scale } };
+        return NDArray<T>.Wrap([(s / det) / scale, (-q / det) / scale, (-r / det) / scale, (p / det) / scale], 2, 2);
     }
 
-    private static void Require2x2<T>(T[,] a)
+    private static void Require2x2<T>(NDArray<T> a)
     {
-        if (a.GetLength(0) != 2 || a.GetLength(1) != 2)
+        ArgumentNullException.ThrowIfNull(a);
+        if (a.Rank != 2 || a.Shape[0] != 2 || a.Shape[1] != 2)
             throw new ArgumentException("A 2×2 matrix is required.");
-    }
-
-    public static T[,] Multiply<T>(T[,] a, T[,] b) where T : INumber<T>
-    {
-        if (a.GetLength(1) != b.GetLength(0)) throw new ArgumentException("Dimensioni incompatibili.");
-        var result = new T[a.GetLength(0), b.GetLength(1)];
-        for (var i = 0; i < a.GetLength(0); i++)
-            for (var k = 0; k < a.GetLength(1); k++)
-            {
-                var aik = a[i, k];
-                for (var j = 0; j < b.GetLength(1); j++) result[i, j] += aik * b[k, j];
-            }
-        return result;
-    }
-
-    public static T[] Multiply<T>(T[,] a, ReadOnlySpan<T> x) where T : INumber<T>
-    {
-        if (a.GetLength(1) != x.Length) throw new ArgumentException("Dimensioni incompatibili.");
-        var result = new T[a.GetLength(0)];
-        for (var i = 0; i < result.Length; i++)
-            for (var j = 0; j < x.Length; j++) result[i] += a[i, j] * x[j];
-        return result;
-    }
-
-    public static T[,] Transpose<T>(T[,] a)
-    {
-        var result = new T[a.GetLength(1), a.GetLength(0)];
-        for (var i = 0; i < a.GetLength(0); i++)
-            for (var j = 0; j < a.GetLength(1); j++) result[j, i] = a[i, j];
-        return result;
-    }
-
-    public static T[,] Identity<T>(int n) where T : INumber<T>
-    {
-        var result = new T[n, n];
-        for (var i = 0; i < n; i++) result[i, i] = T.One;
-        return result;
     }
 
     /// <summary>
@@ -115,17 +82,18 @@ public static class MatrixAlgebra
     /// Normalises the system on the matrix scale; threshold min(4096 ε, √ε) and normalised reflectors.
     /// It does not estimate conditioning. Unrepresentable intermediates are reported with ArithmeticException.
     /// </summary>
-    public static T[] LeastSquares<T>(T[,] x, ReadOnlySpan<T> y) where T : IFloatingPointIeee754<T>
+    public static T[] LeastSquares<T>(NDArray<T> x, ReadOnlySpan<T> y) where T : IFloatingPointIeee754<T>
     {
         ArgumentNullException.ThrowIfNull(x);
-        int m = x.GetLength(0), n = x.GetLength(1);
+        if (x.Rank != 2) throw new ArgumentException("A matrix of regressors is required.", nameof(x));
+        int m = x.Shape[0], n = x.Shape[1];
         if (y.Length != m) throw new ArgumentException("Lunghezze diverse.");
         if (m < n) throw new ArgumentException("Servono almeno tante osservazioni quanti regressori.");
-        var a = (T[,])x.Clone();
+        var a = x.ToArray();   // row-major, m × n
         var b = y.ToArray();
         var diagonal = new T[n];
         var scale = T.Zero;
-        foreach (var v in x)
+        foreach (var v in a)
         {
             if (!T.IsFinite(v)) throw new ArgumentException("Regressori finiti richiesti.", nameof(x));
             scale = T.Max(scale, T.Abs(v));
@@ -138,7 +106,7 @@ public static class MatrixAlgebra
         {
             b[i] /= scale;
             if (!T.IsFinite(b[i])) throw new ArithmeticException("Normalised system not representable.");
-            for (var j = 0; j < n; j++) a[i, j] /= scale;
+            for (var j = 0; j < n; j++) a[i*n+j] /= scale;
         }
         var epsilon = Epsilon<T>();
         var threshold = T.Min(N<T>(4096) * epsilon, T.Sqrt(epsilon));
@@ -147,31 +115,31 @@ public static class MatrixAlgebra
         for (var k = 0; k < n; k++)
         {
             var norm = T.Zero;
-            for (var i = k; i < m; i++) norm = T.Hypot(norm, a[i, k]);
+            for (var i = k; i < m; i++) norm = T.Hypot(norm, a[i*n+k]);
             if (!T.IsFinite(norm)) throw new ArithmeticException("QR norm not representable.");
             if (norm <= threshold) throw new ArgumentException("Regressori linearmente dipendenti.");
             // Reflector first scaled by norm, then made unit: avoids squares of large values.
-            var sign = a[k, k] > T.Zero ? T.One : -T.One;
+            var sign = a[k*n+k] > T.Zero ? T.One : -T.One;
             var alpha = -sign * norm;
-            for (var i = k; i < m; i++) a[i, k] /= norm;
-            a[k, k] += sign;
+            for (var i = k; i < m; i++) a[i*n+k] /= norm;
+            a[k*n+k] += sign;
             var vNorm = T.Zero;
-            for (var i = k; i < m; i++) vNorm = T.Hypot(vNorm, a[i, k]);
-            for (var i = k; i < m; i++) a[i, k] /= vNorm;
+            for (var i = k; i < m; i++) vNorm = T.Hypot(vNorm, a[i*n+k]);
+            for (var i = k; i < m; i++) a[i*n+k] /= vNorm;
             // H = I − 2vvᵀ/‖v‖² applicata alle colonne successive e al termine noto.
             for (var j = k + 1; j < n; j++)
             {
                 var s = T.Zero;
-                for (var i = k; i < m; i++) s += a[i, k] * a[i, j];
+                for (var i = k; i < m; i++) s += a[i*n+k] * a[i*n+j];
                 var f = two * s;
                 if (!T.IsFinite(f)) throw new ArithmeticException("QR projection not representable.");
-                for (var i = k; i < m; i++) a[i, j] -= f * a[i, k];
+                for (var i = k; i < m; i++) a[i*n+j] -= f * a[i*n+k];
             }
             var sb = T.Zero;
-            for (var i = k; i < m; i++) sb += a[i, k] * b[i];
+            for (var i = k; i < m; i++) sb += a[i*n+k] * b[i];
             var fb = two * sb;
             if (!T.IsFinite(fb)) throw new ArithmeticException("Projection of the right-hand side not representable.");
-            for (var i = k; i < m; i++) b[i] -= fb * a[i, k];
+            for (var i = k; i < m; i++) b[i] -= fb * a[i*n+k];
             diagonal[k] = alpha;
         }
 
@@ -179,7 +147,7 @@ public static class MatrixAlgebra
         for (var k = n - 1; k >= 0; k--)
         {
             var s = b[k];
-            for (var j = k + 1; j < n; j++) s -= a[k, j] * beta[j];
+            for (var j = k + 1; j < n; j++) s -= a[k*n+j] * beta[j];
             beta[k] = s / diagonal[k];
             if (!T.IsFinite(beta[k])) throw new ArithmeticException("Solution not representable.");
         }

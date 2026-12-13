@@ -1,4 +1,5 @@
 using System.Numerics;
+using MathemaSharp.Arrays;
 using MathemaSharp.Core;
 
 namespace MathemaSharp.Quantum;
@@ -6,23 +7,36 @@ namespace MathemaSharp.Quantum;
 /// <summary>
 /// Dense complex matrix: operator on a finite-dimensional Hilbert space, generic over the .NET 11 Generic Math formats
 /// (<c>T : IFloatingPointIeee754&lt;T&gt;, IMinMaxValue&lt;T&gt;</c>, the constraints of <see cref="Complex{T}"/>).
-/// Shared backing array: copy explicitly before mutating an alias.
+/// A matrix over an <see cref="NDArray{T}"/>, whose sums and
+/// products it uses; the array is shared, not copied: copy it before mutating an alias.
 /// </summary>
 public readonly struct ComplexMatrix<T> where T : IFloatingPointIeee754<T>, IMinMaxValue<T>
 {
-    private readonly Complex<T>[,] _values;
+    private readonly NDArray<Complex<T>> _values;
 
     public int Rows { get; }
     public int Cols { get; }
 
-    public ComplexMatrix(Complex<T>[,] values)
+    public ComplexMatrix(NDArray<Complex<T>> values)
     {
+        ArgumentNullException.ThrowIfNull(values);
+        if (values.Rank != 2) throw new ArgumentException("A matrix is required.", nameof(values));
         _values = values;
-        Rows = values.GetLength(0);
-        Cols = values.GetLength(1);
+        Rows = values.Shape[0];
+        Cols = values.Shape[1];
     }
 
-    public ComplexMatrix(int rows, int cols) : this(new Complex<T>[rows, cols]) { }
+    public ComplexMatrix(int rows, int cols) : this(Filled(rows, cols)) { }
+
+    /// <summary>The elements, [Rows, Cols]: the array of the matrix, not a copy.</summary>
+    public NDArray<Complex<T>> Values => _values;
+
+    private static NDArray<Complex<T>> Filled(int rows, int cols)
+    {
+        var zeros = NDArray<Complex<T>>.Zeros(rows, cols);
+        zeros.AsSpan().Fill(Complex<T>.Zero);
+        return zeros;
+    }
 
     public Complex<T> this[int row, int col]
     {
@@ -42,31 +56,16 @@ public readonly struct ComplexMatrix<T> where T : IFloatingPointIeee754<T>, IMin
     public static ComplexMatrix<T> operator +(ComplexMatrix<T> a, ComplexMatrix<T> b)
     {
         RequireSameShape(a, b);
-        var result = new ComplexMatrix<T>(a.Rows, a.Cols);
-        for (var i = 0; i < a.Rows; i++)
-            for (var j = 0; j < a.Cols; j++)
-                result[i, j] = a[i, j] + b[i, j];
-        return result;
+        return new(a._values + b._values);
     }
 
     public static ComplexMatrix<T> operator -(ComplexMatrix<T> a, ComplexMatrix<T> b)
     {
         RequireSameShape(a, b);
-        var result = new ComplexMatrix<T>(a.Rows, a.Cols);
-        for (var i = 0; i < a.Rows; i++)
-            for (var j = 0; j < a.Cols; j++)
-                result[i, j] = a[i, j] - b[i, j];
-        return result;
+        return new(a._values - b._values);
     }
 
-    public static ComplexMatrix<T> operator *(Complex<T> scalar, ComplexMatrix<T> a)
-    {
-        var result = new ComplexMatrix<T>(a.Rows, a.Cols);
-        for (var i = 0; i < a.Rows; i++)
-            for (var j = 0; j < a.Cols; j++)
-                result[i, j] = scalar * a[i, j];
-        return result;
-    }
+    public static ComplexMatrix<T> operator *(Complex<T> scalar, ComplexMatrix<T> a) => new(scalar * a._values);
 
     public static ComplexMatrix<T> operator *(ComplexMatrix<T> a, Complex<T> scalar) => scalar * a;
 
@@ -78,29 +77,14 @@ public readonly struct ComplexMatrix<T> where T : IFloatingPointIeee754<T>, IMin
     public static ComplexMatrix<T> operator *(ComplexMatrix<T> a, ComplexMatrix<T> b)
     {
         if (a.Cols != b.Rows) throw new ArgumentException("Incompatible dimensions for the row-by-column product.");
-        var result = new ComplexMatrix<T>(a.Rows, b.Cols);
-        for (var i = 0; i < a.Rows; i++)
-            for (var j = 0; j < b.Cols; j++)
-            {
-                var sum = Complex<T>.Zero;
-                for (var k = 0; k < a.Cols; k++) sum += a[i, k] * b[k, j];
-                result[i, j] = sum;
-            }
-        return result;
+        return new(a._values.MatMul(b._values));
     }
 
     /// <summary>Â|ψ⟩: applica l'operatore a un ket.</summary>
     public static Complex<T>[] operator *(ComplexMatrix<T> a, ReadOnlySpan<Complex<T>> ket)
     {
         if (a.Cols != ket.Length) throw new ArgumentException("L'operatore e il ket hanno dimensioni incompatibili.");
-        var result = new Complex<T>[a.Rows];
-        for (var i = 0; i < a.Rows; i++)
-        {
-            var sum = Complex<T>.Zero;
-            for (var j = 0; j < a.Cols; j++) sum += a[i, j] * ket[j];
-            result[i] = sum;
-        }
-        return result;
+        return a._values.MatMul(NDArray<Complex<T>>.Wrap(ket.ToArray(), ket.Length)).ToArray();
     }
 
     /// <summary>Aggiunto hermitiano Â†: trasposta e coniugata.</summary>

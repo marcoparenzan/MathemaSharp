@@ -1,10 +1,22 @@
 // Copyright (c) 2026 Marco Parenzan
 // Licensed under the MIT License. See the LICENSE file in the project root.
+using System.Numerics;
+
 namespace MathemaSharp.Arrays;
 
 /// <summary>Joining arrays. The results are new arrays.</summary>
 public static class Combine
 {
+    /// <summary>The identity matrix of order <paramref name="n"/>.</summary>
+    public static NDArray<T> Identity<T>(int n) where T : INumberBase<T>
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(n);
+        var values = new T[checked(n * n)];
+        Array.Fill(values, T.Zero);
+        for (int i = 0; i < n; i++) values[i * n + i] = T.One;
+        return NDArray<T>.Owning(values, [n, n]);
+    }
+
     public static NDArray<T> Concatenate<T>(IReadOnlyList<NDArray<T>> arrays, int axis = 0)
     {
         ArgumentNullException.ThrowIfNull(arrays);

@@ -1,3 +1,4 @@
+using MathemaSharp.Arrays;
 using System.Numerics;
 using MathemaSharp.TimeSeries;
 
@@ -21,7 +22,7 @@ public class NativeSimulationTests
         Assert.Equal(4, calls);
         Assert.Equal(new T[] {T.One, N(2), N(3)}, Simulation.RandomWalk(random, 3, T.Zero, T.Zero, T.One, Source));
         Assert.Equal(new T[] {T.One, T.One, T.One}, Simulation.Garch(random, new Garch11<T>(T.One, T.Zero, T.Zero), 3, Source, burnIn: 0));
-        var model = new VarModel<T>([T.Zero], [new T[,] {{T.One / N(2)}}], new T[1, 1]);
+        var model = new VarModel<T>([T.Zero], [NDArray<T>.From(new T[,] {{T.One / N(2)}})], NDArray<T>.Zeros(1, 1));
         var values = Simulation.Var(random, model, 3, T.One, Source, burnIn: 0);
         Assert.Equal(T.One, values[0, 0]);
         Assert.Equal(N(3) / N(2), values[1, 0]);
@@ -56,7 +57,7 @@ public class NativeSimulationTests
         var garch = new Garch11<double>(0.1, 0.1, 0.8);
         Assert.Equal(Simulation.Garch(new Random(1), garch, 10, 2),
             Simulation.Garch(new Random(1), garch, 10, Simulation.StandardNormal<double>, 2));
-        var model = new VarModel<double>([0], [new double[,] {{0.5}}], new double[1,1]);
+        var model = new VarModel<double>([0], [NDArray<double>.From(new double[,] {{0.5}})], NDArray<double>.Zeros(1,1));
         var legacy = Simulation.Var(new Random(1), model, 10, 1, 2);
         var explicitSource = Simulation.Var(new Random(1), model, 10, 1, Simulation.StandardNormal<double>, 2);
         for (var i = 0; i < 10; i++) Assert.Equal(legacy[i,0], explicitSource[i,0]);

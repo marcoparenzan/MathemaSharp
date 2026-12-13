@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Marco Parenzan
 // Licensed under the MIT License. See the LICENSE file in the project root.
+using MathemaSharp.Arrays;
 using System.Numerics;
 using Xunit;
 
@@ -7,12 +8,12 @@ namespace MathemaSharp.Learning.Tests;
 
 public class LearningTests
 {
-    static double[,] Column(params double[] v) { var x = new double[v.Length, 1]; for (int i = 0; i < v.Length; i++) x[i, 0] = v[i]; return x; }
+    static NDArray<double> Column(params double[] v) => NDArray<double>.From(v, v.Length, 1);
 
-    static (double[,] X, double[] Y) Sample(int n, int seed)
+    static (NDArray<double> X, double[] Y) Sample(int n, int seed)
     {
         var r = new Random(seed);
-        var x = new double[n, 3];
+        var x = NDArray<double>.Zeros(n, 3);
         var y = new double[n];
         for (int i = 0; i < n; i++)
         {
@@ -77,7 +78,7 @@ public class LearningTests
     public void MissingValuesLearnTheirSide()
     {
         // the missing rows behave like the high ones, then like the low ones
-        double[,] x = Column(1, 2, 3, 4, double.NaN, double.NaN);
+        var x = Column(1, 2, 3, 4, double.NaN, double.NaN);
         var high = RegressionTree.Fit(x, [0.0, 0, 10, 10, 10, 10]);
         Assert.False(high.Nodes[0].MissingLeft);
         Assert.Equal(10.0, high.Predict([double.NaN]));
@@ -95,7 +96,7 @@ public class LearningTests
         double a = 1.0, b = Math.BitIncrement(a), c = Math.BitIncrement(b);
         var tree = RegressionTree.Fit(Column(a, b, c), [1.0, 2, 4], new() { MaxDepth = 3 });
         Assert.Equal([1.0, 2, 4], tree.Predict(Column(a, b, c)));
-        double[,] huge = Column(double.MaxValue / 1.5, double.MaxValue);
+        var huge = Column(double.MaxValue / 1.5, double.MaxValue);
         Assert.Equal([1.0, 2], RegressionTree.Fit(huge, [1.0, 2]).Predict(huge));
     }
 
@@ -190,7 +191,7 @@ public class LearningTests
 
         double[] Run<T>() where T : IFloatingPointIeee754<T>
         {
-            var tx = new T[80, 3];
+            var tx = NDArray<T>.Zeros(80, 3);
             for (int i = 0; i < 80; i++) for (int j = 0; j < 3; j++) tx[i, j] = T.CreateChecked(x[i, j]);
             var ty = y.Select(v => T.CreateChecked(v)).ToArray();
             var m = GradientBoosting.Fit<T>(tx, ty, new() { Rounds = 10, Tree = new() { MaxDepth = 2, MinSamplesLeaf = 10, L2 = T.One } });
@@ -201,10 +202,10 @@ public class LearningTests
     [Fact]
     public void InvalidInputsAreRejected()
     {
-        double[,] x = Column(1, 2);
+        var x = Column(1, 2);
         double[] y = [1, 2];
         Assert.Throws<ArgumentException>(() => RegressionTree.Fit(x, [1.0]));
-        Assert.Throws<ArgumentException>(() => RegressionTree.Fit<double>(new double[0, 1], []));
+        Assert.Throws<ArgumentException>(() => RegressionTree.Fit<double>(NDArray<double>.Zeros(0, 1), []));
         Assert.Throws<ArgumentException>(() => RegressionTree.Fit(x, [1.0, double.NaN]));
         Assert.Throws<ArgumentException>(() => RegressionTree.Fit<double>(Column(1, double.PositiveInfinity), y));
         Assert.Throws<ArgumentOutOfRangeException>(() => RegressionTree.Fit(x, y, new TreeOptions<double> { L2 = -1 }));
