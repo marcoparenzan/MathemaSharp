@@ -50,6 +50,52 @@ public static class Scans
         }
     }
 
+    /// <summary>Running product along each lane, for element types with no order (complex included); a NaN propagates by the arithmetic.</summary>
+    public static void CumulativeProduct<T>(ReadOnlySpan<T> src, Lane lane, Span<T> dst) where T : INumberBase<T>
+    {
+        lane.CheckSource(src.Length, nameof(src));
+        if (dst.Length < lane.Total) throw new ArgumentException("Destination is shorter than the lane layout.", nameof(dst));
+        for (int l = 0; l < lane.Count; l++)
+        {
+            int p = lane.Start(l);
+            T acc = T.One;
+            for (int k = 0; k < lane.Length; k++, p += lane.Inner)
+            {
+                acc = k == 0 ? src[p] : acc * src[p];
+                dst[p] = acc;
+            }
+        }
+    }
+
+    /// <summary>Running maximum or minimum of each lane with the 0-based position along the lane where it was found (MATLAB <c>cummax</c>,
+    /// <c>cummin</c>). The first of equal values is kept. With <see cref="NanPolicy.Propagate"/> the first NaN stays to the end of the lane;
+    /// with Omit NaN values are skipped and the output is NaN, at the starting position, until the first other value.</summary>
+    public static void RunningExtremum<T>(ReadOnlySpan<T> src, Lane lane, Span<T> values, Span<int> positions, bool max,
+        ScanDirection direction = ScanDirection.Forward, NanPolicy nan = NanPolicy.Omit) where T : INumber<T>
+    {
+        lane.CheckSource(src.Length, nameof(src));
+        if (values.Length < lane.Total || positions.Length < lane.Total) throw new ArgumentException("Destinations are shorter than the lane layout.", nameof(values));
+        bool reverse = direction == ScanDirection.Reverse;
+        for (int l = 0; l < lane.Count; l++)
+        {
+            int start = lane.Start(l), at = reverse ? lane.Length - 1 : 0;
+            T best = default!;
+            bool have = false, stuck = false;
+            for (int j = 0; j < lane.Length; j++)
+            {
+                int k = reverse ? lane.Length - 1 - j : j, p = start + k * lane.Inner;
+                T x = src[p];
+                bool isNaN = T.IsNaN(x);
+                if (!stuck && (isNaN ? nan == NanPolicy.Propagate : !have || (max ? x > best : x < best)))
+                {
+                    best = x; at = k; have = true; stuck = isNaN;
+                }
+                values[p] = have ? best : Reductions.Nan<T>();
+                positions[p] = at;
+            }
+        }
+    }
+
     static T Identity<T>(ScanOp op) where T : INumber<T> => op switch
     {
         ScanOp.Sum => T.Zero,

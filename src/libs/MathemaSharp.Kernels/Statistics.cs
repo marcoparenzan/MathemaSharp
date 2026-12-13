@@ -179,6 +179,42 @@ public static class Statistics
         return gamma >= TPosition.CreateChecked(0.5) ? b - d * T.CreateChecked(TPosition.One - gamma) : a + d * T.CreateChecked(gamma);
     }
 
+    // ------------------------------------------------------------------ weighted variance
+
+    /// <summary>Variance of each lane about its weighted mean, divided by the sum of the weights (MATLAB and Octave <c>var(x, w)</c>).
+    /// <paramref name="weights"/> holds non-negative weights: one per position of a lane, shared by all the lanes, or one per element of the
+    /// source, in its layout. With <see cref="NanPolicy.Omit"/> a NaN leaves out its value and its weight.</summary>
+    public static void WeightedVariance<T>(ReadOnlySpan<T> src, Lane lane, ReadOnlySpan<T> weights, Span<T> dst, NanPolicy nan = NanPolicy.Propagate)
+        where T : IFloatingPointIeee754<T>
+    {
+        lane.CheckSource(src.Length, nameof(src));
+        bool perElement = weights.Length == lane.Total;
+        if (!perElement && weights.Length != lane.Length) throw new ArgumentException("There must be one weight for each position of a lane, or for each element.", nameof(weights));
+        if (dst.Length < lane.Count) throw new ArgumentException("Destination is shorter than the number of lanes.", nameof(dst));
+        foreach (var w in weights)
+            if (!(w >= T.Zero)) throw new ArgumentException("Weights must not be negative or NaN.", nameof(weights));
+        for (int l = 0; l < lane.Count; l++)
+        {
+            int start = lane.Start(l);
+            T total = T.Zero, sum = T.Zero;
+            for (int k = 0, p = start; k < lane.Length; k++, p += lane.Inner)
+            {
+                if (nan == NanPolicy.Omit && T.IsNaN(src[p])) continue;
+                T weight = weights[perElement ? p : k];
+                total += weight;
+                sum += weight * src[p];
+            }
+            T mean = sum / total, squares = T.Zero;
+            for (int k = 0, p = start; k < lane.Length; k++, p += lane.Inner)
+            {
+                if (nan == NanPolicy.Omit && T.IsNaN(src[p])) continue;
+                T d = src[p] - mean;
+                squares += weights[perElement ? p : k] * d * d;
+            }
+            dst[l] = squares / total;
+        }
+    }
+
     // ------------------------------------------------------------------ co-moments
 
     /// <summary>Means, sums of squared deviations and sum of products of the pairs in which both values are finite, updated one pair at a
