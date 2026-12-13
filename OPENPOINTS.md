@@ -1,8 +1,8 @@
 # MathemaSharp — Open points
 
-## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
+## Arrays: one typed array under the dynamic one (2026-12-12, merged 2026-12-13)
 
-- The arrays work ([ARRAYS-PLAN.md](ARRAYS-PLAN.md)) is packed in the local feed, not merged; its copies that remain are listed there.
+- The arrays work ([ARRAYS-PLAN.md](ARRAYS-PLAN.md)) is merged and published (2026-12-13), not pushed; its copies that remain are listed there.
 - `Arrays` lets `NDSharp` see its internals (shape and stride arrays shared without copies): the two packages must be released together.
 - MatSharp stores every numeric class as `double`: `int64` and `uint64` beyond 2^53 lose digits.
 - `ArrayWavelets` has not been compared with PyWavelets (not installed).

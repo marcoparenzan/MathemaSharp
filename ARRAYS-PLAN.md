@@ -1,6 +1,6 @@
 # One array, two faces — plan
 
-Status: **phases 0 to 7 done** (2026-12-13). The packages are in the local feed; the branch `agent/arrays-20261212` of MathemaSharp, NDSharp, PySharp, MatSharp and PlotSharp is not merged and not pushed. Diary: [ARRAYS-LOG.md](ARRAYS-LOG.md).
+Status: **phases 0 to 7 done** (2026-12-13). Merged into `main` of MathemaSharp, NDSharp, PySharp, MatSharp and PlotSharp (not pushed); the packages are in the local feed and on <https://nuget.marcoparenzan.com/v3/index.json>. Diary: [ARRAYS-LOG.md](ARRAYS-LOG.md).
 
 ## Rules for this work
 

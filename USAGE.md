@@ -1,6 +1,6 @@
 # Usage
 
-## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
+## Arrays: one typed array under the dynamic one (2026-12-12, merged 2026-12-13)
 
 Install from the local feed (`D:\Dev\NuGetLocalFeed`, packed 2026-12-13 from the branch):
 

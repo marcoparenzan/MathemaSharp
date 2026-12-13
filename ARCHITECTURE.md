@@ -1,6 +1,6 @@
 # Recap and architecture
 
-## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
+## Arrays: one typed array under the dynamic one (2026-12-12, merged 2026-12-13)
 
 `MathemaSharp.Arrays` sits between `MathemaSharp.Kernels` (loops over spans, no shapes) and the libraries that work on n-dimensional data.
 `NDArray<T>` is a shared `T[]` with shape, signed or zero strides and offset; constraints sit on the operations, not on the container, so
