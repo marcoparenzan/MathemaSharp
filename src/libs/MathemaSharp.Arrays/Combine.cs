@@ -31,20 +31,10 @@ public static class Combine
                 if (d != at && other.Shape[d] != arrays[0].Shape[d]) throw new ArgumentException($"The arrays differ along axis {d}.", nameof(arrays));
             shape[at] = checked(shape[at] + other.Shape[at]);
         }
-        var result = new T[ShapeOps.SizeOf(shape)];
-        if (result.Length > 0)
-        {
-            int outer = ShapeOps.SizeOf(shape.AsSpan(0, at));
-            var parts = arrays.Select(a => a.ToArray()).ToArray();
-            for (int i = 0, written = 0; i < outer; i++)
-                foreach (var part in parts)
-                {
-                    int block = part.Length / outer;
-                    Array.Copy(part, i * block, result, written, block);
-                    written += block;
-                }
-        }
-        return NDArray<T>.Owning(result, shape);
+        var result = NDArray<T>.Owning(new T[ShapeOps.SizeOf(shape)], shape);
+        for (int i = 0, position = 0; i < arrays.Count; position += arrays[i].Shape[at], i++)
+            result.Narrow(at, position, arrays[i].Shape[at]).CopyFrom(arrays[i]);
+        return result;
     }
 
     /// <summary>Joins arrays of one shape along a new axis.</summary>

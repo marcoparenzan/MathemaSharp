@@ -33,17 +33,9 @@ public sealed partial class NDArray<T>
         else
         {
             if (axes.Length != shape.Length) throw new ArgumentException("The axes must be a permutation.", nameof(axes));
-            Span<bool> seen = stackalloc bool[shape.Length];
-            for (int i = 0; i < axes.Length; i++)
-            {
-                order[i] = ShapeOps.NormalizeAxis(axes[i], shape.Length);
-                if (seen[order[i]]) throw new ArgumentException("The axes must be a permutation.", nameof(axes));
-                seen[order[i]] = true;
-            }
+            for (int i = 0; i < axes.Length; i++) order[i] = ShapeOps.NormalizeAxis(axes[i], shape.Length);
         }
-        var dimensions = new int[shape.Length];
-        var steps = new int[shape.Length];
-        for (int i = 0; i < order.Length; i++) { dimensions[i] = shape[order[i]]; steps[i] = strides[order[i]]; }
+        var (dimensions, steps) = ShapeOps.Permute(shape, strides, order);
         return Unchecked(Buffer, dimensions, steps, Offset);
     }
 
@@ -88,21 +80,15 @@ public sealed partial class NDArray<T>
 
     public NDArray<T> ExpandDims(int axis)
     {
-        int at = ShapeOps.NormalizeAxis(axis, shape.Length + 1);
-        var dimensions = shape.ToList();
-        var steps = strides.ToList();
-        dimensions.Insert(at, 1);
-        steps.Insert(at, 0);
-        return Unchecked(Buffer, [.. dimensions], [.. steps], Offset);
+        var (dimensions, steps) = ShapeOps.ExpandDims(shape, strides, axis);
+        return Unchecked(Buffer, dimensions, steps, Offset);
     }
 
     /// <summary>Removes the axes of length one, or only <paramref name="axis"/>.</summary>
     public NDArray<T> Squeeze(int? axis = null)
     {
-        int only = axis is int value ? ShapeOps.NormalizeAxis(value, shape.Length) : -1;
-        if (only >= 0 && shape[only] != 1) throw new ArgumentException($"Axis {axis} has length {shape[only]}, not one.", nameof(axis));
-        var keep = Enumerable.Range(0, shape.Length).Where(i => only >= 0 ? i != only : shape[i] != 1).ToArray();
-        return Unchecked(Buffer, keep.Select(i => shape[i]).ToArray(), keep.Select(i => strides[i]).ToArray(), Offset);
+        var (dimensions, steps) = ShapeOps.Squeeze(shape, strides, axis);
+        return Unchecked(Buffer, dimensions, steps, Offset);
     }
 
     /// <summary>A view with one axis walked backwards.</summary>
@@ -110,8 +96,18 @@ public sealed partial class NDArray<T>
     {
         int at = ShapeOps.NormalizeAxis(axis, shape.Length);
         var steps = (int[])strides.Clone();
-        steps[at] = -steps[at];
-        int offset = Size == 0 ? Offset : Offset + (shape[at] - 1) * strides[at];
+        int offset = ShapeOps.Flip(shape, steps, Offset, at);
         return Unchecked(Buffer, (int[])shape.Clone(), steps, offset);
+    }
+
+    /// <summary>A view of <paramref name="length"/> positions of one axis, starting at <paramref name="start"/>.</summary>
+    public NDArray<T> Narrow(int axis, int start, int length)
+    {
+        int at = ShapeOps.NormalizeAxis(axis, shape.Length);
+        if (start < 0 || length < 0 || start > shape[at] - length) throw new ArgumentOutOfRangeException(nameof(start), $"Positions {start} to {start + length} are outside axis {at} of length {shape[at]}.");
+        var dimensions = (int[])shape.Clone();
+        dimensions[at] = length;
+        int offset = length == 0 ? Offset : Offset + start * strides[at];
+        return Unchecked(Buffer, dimensions, (int[])strides.Clone(), offset);
     }
 }

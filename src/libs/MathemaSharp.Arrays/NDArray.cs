@@ -129,21 +129,7 @@ public sealed partial class NDArray<T>
     public T Item => Size == 1 ? Buffer[Offset] : throw new InvalidOperationException($"The array has {Size} elements, not one.");
 
     /// <summary>True when the elements are one row-major run of the buffer, starting at <see cref="Offset"/>.</summary>
-    public bool IsContiguous
-    {
-        get
-        {
-            if (Size == 0) return true;
-            int expected = 1;
-            for (int axis = shape.Length - 1; axis >= 0; axis--)
-            {
-                if (shape[axis] == 1) continue;
-                if (strides[axis] != expected) return false;
-                expected *= shape[axis];
-            }
-            return true;
-        }
-    }
+    public bool IsContiguous => ShapeOps.IsContiguous(shape, strides);
 
     /// <summary>The elements as one span, without copying; only when <see cref="IsContiguous"/>.</summary>
     public Span<T> AsSpan() => !IsContiguous ? throw new InvalidOperationException("The view is not contiguous: use Copy() or ToArray().")
@@ -172,6 +158,25 @@ public sealed partial class NDArray<T>
         {
             int position = Offset + walker.Offset0;
             for (int i = 0; i < walker.Length; i++, position += walker.Stride0) destination[written++] = Buffer[position];
+        }
+        while (walker.Next());
+    }
+
+    /// <summary>Writes <paramref name="source"/>, broadcast to this shape, into the elements of this view. When both share a buffer the
+    /// source is read before anything is written.</summary>
+    public void CopyFrom(NDArray<T> source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (ReferenceEquals(Buffer, source.Buffer)) source = source.Copy();
+        var from = ShapeOps.BroadcastStrides(source.shape, source.strides, shape);
+        if (Size == 0) return;
+        var walker = new Walker(shape, strides, from);
+        do
+        {
+            int to = Offset + walker.Offset0, at = source.Offset + walker.Offset1;
+            if (walker.Stride0 == 1 && walker.Stride1 == 1) source.Buffer.AsSpan(at, walker.Length).CopyTo(Buffer.AsSpan(to, walker.Length));
+            else
+                for (int i = 0; i < walker.Length; i++, to += walker.Stride0, at += walker.Stride1) Buffer[to] = source.Buffer[at];
         }
         while (walker.Next());
     }

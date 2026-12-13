@@ -74,8 +74,80 @@ public static class ShapeOps
 
     public static string Text(ReadOnlySpan<int> shape) => "(" + string.Join(", ", shape.ToArray()) + (shape.Length == 1 ? ",)" : ")");
 
+    /// <summary>True when the elements are one dense row-major run of the buffer.</summary>
+    public static bool IsContiguous(ReadOnlySpan<int> shape, ReadOnlySpan<int> strides)
+    {
+        int expected = 1;
+        bool dense = true;
+        for (int axis = shape.Length - 1; axis >= 0; axis--)
+        {
+            if (shape[axis] == 0) return true;
+            if (shape[axis] == 1) continue;
+            dense &= strides[axis] == expected;
+            expected *= shape[axis];
+        }
+        return dense;
+    }
+
+    /// <summary>The layout with its axes in the order <paramref name="order"/>, a permutation of <c>0 … rank−1</c>.</summary>
+    public static (int[] Shape, int[] Strides) Permute(ReadOnlySpan<int> shape, ReadOnlySpan<int> strides, ReadOnlySpan<int> order)
+    {
+        if (order.Length != shape.Length) throw new ArgumentException("The axes must be a permutation.", nameof(order));
+        var dimensions = new int[shape.Length];
+        var steps = new int[shape.Length];
+        Span<bool> seen = stackalloc bool[shape.Length];
+        for (int i = 0; i < order.Length; i++)
+        {
+            int axis = order[i];
+            if ((uint)axis >= (uint)shape.Length || seen[axis]) throw new ArgumentException("The axes must be a permutation.", nameof(order));
+            seen[axis] = true;
+            dimensions[i] = shape[axis];
+            steps[i] = strides[axis];
+        }
+        return (dimensions, steps);
+    }
+
+    /// <summary>The layout with a new axis of length one at <paramref name="axis"/>.</summary>
+    public static (int[] Shape, int[] Strides) ExpandDims(ReadOnlySpan<int> shape, ReadOnlySpan<int> strides, int axis)
+    {
+        int at = NormalizeAxis(axis, shape.Length + 1);
+        var dimensions = new int[shape.Length + 1];
+        var steps = new int[shape.Length + 1];
+        shape[..at].CopyTo(dimensions);
+        strides[..at].CopyTo(steps);
+        dimensions[at] = 1;
+        shape[at..].CopyTo(dimensions.AsSpan(at + 1));
+        strides[at..].CopyTo(steps.AsSpan(at + 1));
+        return (dimensions, steps);
+    }
+
+    /// <summary>The layout without its axes of length one, or without <paramref name="axis"/> alone.</summary>
+    public static (int[] Shape, int[] Strides) Squeeze(ReadOnlySpan<int> shape, ReadOnlySpan<int> strides, int? axis = null)
+    {
+        int only = axis is int value ? NormalizeAxis(value, shape.Length) : -1;
+        if (only >= 0 && shape[only] != 1) throw new ArgumentException($"Axis {axis} has length {shape[only]}, not one.", nameof(axis));
+        var dimensions = new List<int>(shape.Length);
+        var steps = new List<int>(shape.Length);
+        for (int i = 0; i < shape.Length; i++)
+        {
+            if (only >= 0 ? i == only : shape[i] == 1) continue;
+            dimensions.Add(shape[i]);
+            steps.Add(strides[i]);
+        }
+        return ([.. dimensions], [.. steps]);
+    }
+
+    /// <summary>Reverses one axis: negates its stride in <paramref name="strides"/> and returns the offset of the new first element.
+    /// An empty array keeps its offset.</summary>
+    public static int Flip(ReadOnlySpan<int> shape, Span<int> strides, int offset, int axis)
+    {
+        if (SizeOf(shape) != 0) offset += (shape[axis] - 1) * strides[axis];
+        strides[axis] = -strides[axis];
+        return offset;
+    }
+
     /// <summary>Strides that give <paramref name="newShape"/> over the same elements in the same order, when a view can express them.</summary>
-    internal static bool TryReshape(ReadOnlySpan<int> shape, ReadOnlySpan<int> strides, ReadOnlySpan<int> newShape, out int[] newStrides)
+    public static bool TryReshape(ReadOnlySpan<int> shape, ReadOnlySpan<int> strides, ReadOnlySpan<int> newShape, out int[] newStrides)
     {
         newStrides = new int[newShape.Length];
         if (SizeOf(newShape) == 0) { newStrides = ContiguousStrides(newShape); return true; }
