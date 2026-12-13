@@ -47,6 +47,33 @@ public static class Elementwise
 
     public static NDArray<TResult> Apply<TLeft, TRight, TResult, TOperator>(NDArray<TLeft> a, NDArray<TRight> b)
         where TOperator : IBinaryOperator<TLeft, TRight, TResult>
+        => Run<TLeft, TRight, TResult, Typed<TLeft, TRight, TResult, TOperator>>(a, b, default);
+
+    /// <summary>Elementwise over two arrays, broadcast together, with a delegate: convenient, and slower than an operator type.</summary>
+    public static NDArray<TResult> Combine<TLeft, TRight, TResult>(this NDArray<TLeft> a, NDArray<TRight> b, Func<TLeft, TRight, TResult> function)
+    {
+        ArgumentNullException.ThrowIfNull(function);
+        return Run<TLeft, TRight, TResult, Delegated<TLeft, TRight, TResult>>(a, b, new(function));
+    }
+
+    // one loop for both: a struct per kind of function, so that an operator type is still compiled into it
+    interface IPair<TLeft, TRight, TResult>
+    {
+        TResult Invoke(TLeft left, TRight right);
+    }
+
+    readonly struct Typed<TLeft, TRight, TResult, TOperator> : IPair<TLeft, TRight, TResult> where TOperator : IBinaryOperator<TLeft, TRight, TResult>
+    {
+        public TResult Invoke(TLeft left, TRight right) => TOperator.Invoke(left, right);
+    }
+
+    readonly struct Delegated<TLeft, TRight, TResult>(Func<TLeft, TRight, TResult> function) : IPair<TLeft, TRight, TResult>
+    {
+        public TResult Invoke(TLeft left, TRight right) => function(left, right);
+    }
+
+    static NDArray<TResult> Run<TLeft, TRight, TResult, TPair>(NDArray<TLeft> a, NDArray<TRight> b, TPair pair)
+        where TPair : struct, IPair<TLeft, TRight, TResult>
     {
         ArgumentNullException.ThrowIfNull(a);
         ArgumentNullException.ThrowIfNull(b);
@@ -66,11 +93,11 @@ public static class Elementwise
                     var x = left.AsSpan(p, walker.Length);
                     var y = right.AsSpan(q, walker.Length);
                     var target = result.AsSpan(written, walker.Length);
-                    for (int i = 0; i < x.Length; i++) target[i] = TOperator.Invoke(x[i], y[i]);
+                    for (int i = 0; i < x.Length; i++) target[i] = pair.Invoke(x[i], y[i]);
                     written += walker.Length;
                 }
                 else
-                    for (int i = 0; i < walker.Length; i++, p += walker.Stride0, q += walker.Stride1) result[written++] = TOperator.Invoke(left[p], right[q]);
+                    for (int i = 0; i < walker.Length; i++, p += walker.Stride0, q += walker.Stride1) result[written++] = pair.Invoke(left[p], right[q]);
             }
             while (walker.Next());
         }
