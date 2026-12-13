@@ -5,5 +5,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../MathemaSharp.Kernels/MathemaSharp.Kernels.csproj" />
+    <!-- NDSharp hands its own shape and stride arrays to the temporary views of an operation, without copying them. The two
+         packages are therefore released together. -->
+    <InternalsVisibleTo Include="NDSharp" />
   </ItemGroup>
 </Project>

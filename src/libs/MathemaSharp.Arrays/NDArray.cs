@@ -65,6 +65,10 @@ public sealed partial class NDArray<T>
         Size = size;
     }
 
+    // The arrays themselves, for NDSharp: it gives the result of an operation its own dynamic face without copying them.
+    internal int[] ShapeArray => shape;
+    internal int[] StridesArray => strides;
+
     internal static NDArray<T> Owning(T[] buffer, int[] shape)
         => new(buffer, shape, ShapeOps.ContiguousStrides(shape), 0, buffer.Length);
 
