@@ -2,7 +2,8 @@
 
 ## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
 
-- Phases 5–7 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md).
+- Phases 6–7 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md).
+- `Arrays` lets `NDSharp` see its internals (shape and stride arrays shared without copies): the two packages must be released together.
 - From PySharp, a `NDArray<T>` can be indexed, but methods taking a `params` span (`Transpose()`, `Reshape`) cannot be called.
 - `PySharp.Tests` `ThreadingLocalTests` is unstable: one failure in a full run, not reproduced.
 - The gate step `navier-web-ui` can fail when its web server does not start in time.

@@ -1,6 +1,6 @@
 # One array, two faces — plan
 
-Status: **phases 0 to 3 done** (2026-12-13), on branch `agent/arrays-20261212` of MathemaSharp, NDSharp, PySharp and MatSharp, not merged. Diary: [ARRAYS-LOG.md](ARRAYS-LOG.md).
+Status: **phases 0 to 5 done** (2026-12-13), on branch `agent/arrays-20261212` of MathemaSharp, NDSharp, PySharp and MatSharp, not merged. Diary: [ARRAYS-LOG.md](ARRAYS-LOG.md).
 
 ## Rules for this work
 
@@ -101,8 +101,8 @@ Lines outside comments that mention `double`, `float` or the non-generic `Comple
 | `TimeSeries` | 62 | checked: the `Interop` facade (boundary), constants converted by `Num.C`, one random draw, one window length | 4 ✓ |
 | `Core`, `Geometry`, `Fluids` | 21 | read: physical constants and published tables, converted where read; the contour magnitude guard now compares in `T` | 4 ✓ |
 | `Quantum` | 0 | already generic | none |
-| `NDSharp` | 356 | random distributions, linear algebra, integration, kernel routing, casts and printing | 5 |
-| NDSharp complex product and quotient | | `System.Numerics.Complex` operators differ from NumPy in the last bits, in both precisions; `Complex<float>` does too. Own generic operations: fused multiply-add for the product, Smith's algorithm for the quotient. **This changes results, towards NumPy** | 5 |
+| `NDSharp` | 356 | done: elementwise, reductions, order statistics, sorting, products and `linalg` are generic (`float32` is computed in `float`). What is left are boundaries: `Generator` draws, histogram edges, `bincount` weights and covariance, which NumPy defines as `float64`; casts and printing | 5 ✓ |
+| NDSharp complex product and quotient | | `System.Numerics.Complex` operators differ from NumPy in the last bits, in both precisions; `Complex<float>` does too. Own generic operations: fused multiply-add for the product, Smith's algorithm for the quotient, and NumPy's own reciprocal. Done: equal to NumPy bit by bit, special values included | 5 ✓ |
 | `NDSharp.Frame` | 322 | statistics, windows, binning and reductions computed in `double`: to generic kernels | 6 |
 | `NDSharp.Plot`, `PlotSharp` | 691 | data processing (binning, contours, ticks, scales) generic; drawing stays a boundary | 6 |
 | `NDSharp.Wavelets`, `.Mathema`, `.Image` | 135 | wavelets and bridges generic; `Image` wraps OpenCV: boundary, check that it computes nothing | 6 |
@@ -147,7 +147,7 @@ Each phase ends with all tests of the touched repositories green, no new warning
 - [x] **2 · Retire the old typed types.** `ArrayView<T>` and `NDArray<T>` of NDSharp replaced; bridges in `NDSharp.Mathema`, PySharp and MatSharp updated.
 - [x] **3 · Neural on Arrays.** Same PyTorch references and finite differences; new references for the broadcasting cases that are new.
 - [x] **4 · `T[,]` leaves the public APIs:** LinearAlgebra and Learning first, then TimeSeries, Quantum, Geometry (contours), and Fluids last, against its benchmarks.
-- [ ] **5 · NDSharp delegates,** one family at a time: shapes and views, elementwise, reductions, products, the rest. Same NumPy expectations; delete each old loop in the same step.
+- [x] **5 · NDSharp delegates,** one family at a time: shapes and views, elementwise, reductions, products, the rest. Same NumPy expectations; delete each old loop in the same step.
 - [ ] **6 · Consumers.** PySharp (Numpy, Pandas, Matplotlib, Cv2; the CLR bridge cannot call methods taking a `params` span, such as `Transpose()` and `Reshape`), MatSharp (`LinAlg.cs` onto the shared libraries), `NDSharp.Frame`, `Plot`, `Image`, `Wavelets`, notebook kernels.
 - [ ] **7 · Close.** Documents, new versions, packages in the local feed, clean-room restore, ecosystem gate.
 

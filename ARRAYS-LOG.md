@@ -214,3 +214,46 @@ A solution built in Release compiled in Debug every referenced project it does n
 MathemaSharp's own. Two builds of one library do not have the same identity, so a notebook that reached both failed. Older than the arrays work,
 but harmless until the libraries depended on each other this much. `ShouldUnsetParentConfigurationAndPlatform` is now `false` in the build
 properties of MathemaSharp, NDSharp, MatSharp, PySharp and PlotSharp; after building all solutions there is one copy of each library.
+
+## Phase 5: NDSharp delegates (2026-12-13)
+
+NDSharp has no loop left over the elements of an array that `MathemaSharp.Arrays` has. What it keeps is dynamic and NumPy's: dtype
+promotion and weak scalars, the choice of the element type (`Dispatch`), error messages, `complex64` storage, casts, printing and the
+`np.*` surface. Done one family at a time: shapes and views, elementwise and casts, reductions with order statistics, scans and sorting,
+matrix products and indexing. `RowWalker`, the per-dtype `switch`es and the lane preparation of `KernelPath` are gone.
+
+**Added to `Arrays`.** `Elementwise.Select`; `Round`; `FusedComplex.Reciprocal`; `Rearrange` (take along, roll, tile, repeat, pad); in
+`ArrayReductions` NaN policies, `Any`, `All`, `CountNonZero`, `ArgMax`, `ArgMin` and flattened running totals; `ArrayStatistics`,
+`ArraySorting`, `Picking`. `ArrayReductions` now adds as NumPy adds for every layout: pairwise for adjacent elements, one after the
+other otherwise. Before, a non-contiguous view was copied and then summed pairwise.
+
+**Recorded behaviour.** `ops/ArraysDynamicBaseline.cs` records 34 907 NDSharp cases (dtype, shape, view or copy, strides, value hash,
+exception and message). Against the start of the phase, the differences are:
+
+- `reshape` and `ravel` return a view where the strides allow it, as NumPy does (checked with `shares_memory`); `flip` of an empty array
+  keeps its offset;
+- complex product, quotient, square and reciprocal have NumPy's last digits;
+- `np.where` on dates and durations no longer throws `InvalidCastException`.
+
+**`linalg`** (not in that file; recorded separately). `float32` and `float16` input was computed in `double` and narrowed; it is computed in
+`float`. `float64` and integer results are bit-identical. `matrix_rank`, `lstsq` and `pinv` used the epsilon of `double`: a rank-deficient
+`float32` matrix got full rank; it now agrees with NumPy on 300 random matrices. `pinv` returns `float32` for `float32`. `eig` of
+single-precision input is computed in `Complex<float>` (500 matrices, worst relative residual 2.5e-7).
+
+**Defect found in `LinearAlgebra`.** `CompleteBasis` scaled its tolerance by the ratio of the epsilons, which in `float` is 5.4: every
+candidate was rejected, so the full `U` or `Vt` of a single-precision SVD was not orthogonal. It now uses the square root of the epsilon
+below double precision.
+
+**Sharing without copies.** A temporary typed view of an operand takes the shape and stride arrays of the dynamic array, and a result
+gives its own back. This needs `InternalsVisibleTo("NDSharp")` in `Arrays`: the two packages are released together.
+
+**Benchmarks** (before → after). `AddSmall` 165 ns, 536 B → 144 ns, 424 B; `AddFloat32` 1.14 → 0.97 ms; `MultiplyBroadcast`
+1.92 → 1.54 ms; `Exp` 7.97 → 6.03 ms; `MatMul512` 47.9 → 14.9 ms (the parallel product of `Arrays`); `SumSmall` 132 → 137 ns, 360 →
+464 B; `SliceSmall` 137 → 140 ns; `AddFloat64` 1.74 → 1.97 ms in the full run and 1.69, 1.68 ms measured alone. None is worse by more
+than 10%.
+
+**Tests.** NDSharp 707 (core), Frame 62, Mathema 19, Plot 46, the other four projects 35; MathemaSharp all projects, `Arrays.Tests` 61;
+MatSharp 337; PlotSharp 252; PySharp 1719 (13 skipped), PySharp kernel 8 (1 skipped). All passed.
+
+Not done: versions and packages (phase 7); `float16` sums are still accumulated in `float16`, while NumPy accumulates in `float32` (open
+before this work).

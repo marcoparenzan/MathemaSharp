@@ -29,6 +29,12 @@ The green complete gate is documented in `D:\Dev\BuildArtifacts\ecosystem-valida
 
 ## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
 
+**NDSharp delegates (2026-12-13).** Elementwise operations, casts, reductions, order statistics, scans, sorting, products and indexing of
+NDSharp run on `MathemaSharp.Arrays`. Changes in results: complex product, quotient, square and reciprocal have NumPy's last digits;
+`reshape` and `ravel` return views where NumPy does; `linalg` computes `float32` in single precision; `matrix_rank` of rank-deficient
+`float32` matrices is correct; `where` works on dates. Fixed in `LinearAlgebra`: `CompleteBasis` below double precision. Details in
+[ARRAYS-LOG.md](ARRAYS-LOG.md).
+
 - New `MathemaSharp.Arrays` 0.1.0-net11-preview.1.
 - `MathemaSharp.Kernels` preview.4: Fourier transform and complex order generic over `Complex<T>`; quantile positions of any floating type;
   `Sum` and `Product` for any `INumberBase<T>`. Existing results unchanged, bit for bit.
