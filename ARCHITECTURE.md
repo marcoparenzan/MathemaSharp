@@ -4,8 +4,9 @@
 
 `MathemaSharp.Arrays` sits between `MathemaSharp.Kernels` (loops over spans, no shapes) and the libraries that work on n-dimensional data.
 `NDArray<T>` is a shared `T[]` with shape, signed or zero strides and offset; constraints sit on the operations, not on the container, so
-`bool` and `long` fit. Phases 1 to 4 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md) are done: the library exists, has replaced the typed types of NDSharp, carries
-`MathemaSharp.Neural`, and is the matrix type of the public APIs (no `T[,]`). NDSharp's operations move onto it in the next phase; the decision under "Numbers and NDSharp" is replaced by that plan.
+`bool` and `long` fit. The work is described in [ARRAYS-PLAN.md](ARRAYS-PLAN.md): the library has replaced the typed types of NDSharp,
+carries `MathemaSharp.Neural`, is the matrix type of the public APIs (no `T[,]`), and NDSharp's operations are built on it. It replaces the
+decision under "Numbers and NDSharp".
 
 ## Current independent binary power/logarithm corpus
 
@@ -632,6 +633,8 @@ Dependencies: Quantum and TimeSeries depend on Core. NDSharp depends only on the
 Kernel against the NDSharp reduction it matches (bit-identical results where SumMethod.Pairwise / VarianceMethod.TwoPass are used): sum axis 1 113 µs vs 181 µs; sum axis 0 1082 µs vs 926 µs (kernel slower, within the noise of a short job); sum all 104 vs 135 µs; variance two-pass axis 1 413 µs vs 2560 µs (NDSharp allocates 4.2 MB, the kernel 4 KB); max axis 0 694 vs 739 µs; cumsum axis 1 436 vs 664 µs (NDSharp allocates 2.1 MB, the kernel nothing). Short-job errors are large (the log has them); treat this as order of magnitude, not a ranking. `dotnet run -c Release -- --filter "*ReductionBenchmarks*" --inprocess --job short` (BenchmarkDotNet 0.15.8 does not recognise the .NET 11 runtime with its default toolchain, so `--inprocess` is needed; the existing benchmarks have the same limit).
 
 ## Numbers and NDSharp
+
+**Replaced on 2026-12-13** by "Arrays: one typed array under the dynamic one" at the top; kept for the record.
 
 NDSharp (PySharp repository, package 2.5.0) is an ndarray with NumPy semantics: runtime dtype, strided views, broadcasting, linalg, FFT, PCG64 random. Numbers is the typed layer: Generic Math and `Span<T>`, compile-time checks, no dependencies. It was decided **not to merge** the two libraries: they have different contracts (dynamic versus static dtype). `NDSharp.Mathema` connects them:
 - towards Numbers it copies in C order with a cast, because strided views cannot be exposed as a Span;

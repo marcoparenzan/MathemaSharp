@@ -283,3 +283,26 @@ differ from Octave in the last few `float` digits, because Octave's BLAS adds in
 
 The `inv` test of Octave for single input passed before only because the inverse was computed in `double` and the tolerance was the
 `eps` of `double`: both were wrong.
+
+## Phase 7: close (2026-12-13)
+
+**A gap of phase 6.** PySharp and MatSharp reference `NDSharp.Frame`, `Wavelets`, `Plot` and `Image` as packages of a fixed version, so
+their tests had run against the **old** packages, not the sources changed in phase 6. Before packing they were run against the sources
+(temporary project references), and after packing against the new packages: PySharp 1721 passed (13 skipped), MatSharp 355.
+
+**Generic Math.** `BoundaryTests` lists the files that may name `double`, `float` or `Complex`, each with its reason, and fails for any
+other file and for an entry no longer needed; checked by adding an offending file. To close it, `Frame`'s rank moved to the new kernel
+`Statistics.Rank`, and its running reductions and `clip` became generic. Defect found on the way: `rank` with `max` or `dense` and
+`na_option` `top` or `bottom` disagreed with pandas in 16 of 60 combinations (a dense percentage could exceed 1).
+
+**Benchmarks** (`TypedArraysBenchmarks`, against the baseline through NDSharp): `AddFloat64` 2.33 → 1.60 ms, `AddFloat32` 1.42 → 0.89,
+`MultiplyBroadcast` 2.21 → 1.62, `Exp` 7.31 → 5.96, `MatMul512` 43.7 → 15.5, small arrays 132–150 ns → 53–84 ns; `SumAll` 333 → 345 µs,
+`SumAxis0` 3.22 → 3.07 ms, `VarAxis1` 1.45 → 1.39. `AddTransposed` 2.34 → 2.68 ms (+14 %; the unchanged code itself later measured
+2.50–2.59). A first run read `MultiplyBroadcast` 2.31 ± 0.61 ms and did not repeat. MatSharp has no benchmarks: its move to the shared
+broadcasting is not measured. `TrainStep` was not measured again (`Neural` did not change).
+
+**Packages.** 37 packages in `D:\Dev\NuGetLocalFeed`. Not packed: the notebook kernel plugins of NDSharp, MatSharp and PySharp, which
+need JupyterSharp packages not yet packed, and `PlotSharp.Gallery`.
+
+**Clean room.** `ops/VerifyNet11Packages.cs` now references the released libraries at exact versions, restores into an empty cache and
+checks the typed view, `Decimal128`, the rank of `Frame`, numpy, pandas and pywt from PySharp, and MatSharp's solve and QR. Passed.

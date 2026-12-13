@@ -2,15 +2,15 @@
 
 ## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
 
-- Phase 7 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md); the copies that remain are listed there.
+- The arrays work ([ARRAYS-PLAN.md](ARRAYS-PLAN.md)) is packed in the local feed, not merged; its copies that remain are listed there.
 - `Arrays` lets `NDSharp` see its internals (shape and stride arrays shared without copies): the two packages must be released together.
 - MatSharp stores every numeric class as `double`: `int64` and `uint64` beyond 2^53 lose digits.
 - `ArrayWavelets` has not been compared with PyWavelets (not installed).
 - `PySharp.Tests` `ThreadingLocalTests` is unstable: one failure in a full run, not reproduced.
 - The gate step `navier-web-ui` can fail when its web server does not start in time.
-- `ops/VerifyNet11Packages.cs` still uses the API of the packages in the feed (`ToTypedNDArray` on the old type): update at phase 7.
+- `NDSharp.Fft` computes single-precision input in `complex128`; NumPy 2 gives `complex64`.
 - No zero-copy conversion to `System.Numerics.Tensors.Tensor<T>` yet.
-- The test that fails on `double`, `float` or `Complex` outside the boundary list is not written.
+- MatSharp's broadcasting on `Arrays` has no benchmark.
 - BenchmarkDotNet 0.15.8 measures nothing on .NET 11 without `[InProcess]`, and exits 0: the older benchmarks are affected.
 
 ## Current common-core step 2: lane kernels for reductions and scans (2026-11-02)

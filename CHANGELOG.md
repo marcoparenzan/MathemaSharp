@@ -33,6 +33,9 @@ The green complete gate is documented in `D:\Dev\BuildArtifacts\ecosystem-valida
 `RunningExtremum`, weighted variance. New in `LinearAlgebra`: `HouseholderQr`. New in `Arrays`: `ArrayWavelets`, `Elementwise.Combine`.
 Consumers moved onto them; details and fixed defects in [ARRAYS-LOG.md](ARRAYS-LOG.md).
 
+**Phase 7, close (2026-12-13).** `Statistics.Rank`; test of the Generic Math boundary; `Frame.rank` of missing values as pandas; new
+versions of 37 packages in the local feed; `ops/VerifyNet11Packages.cs` rewritten and passing from an empty cache.
+
 **NDSharp delegates (2026-12-13).** Elementwise operations, casts, reductions, order statistics, scans, sorting, products and indexing of
 NDSharp run on `MathemaSharp.Arrays`. Changes in results: complex product, quotient, square and reciprocal have NumPy's last digits;
 `reshape` and `ravel` return views where NumPy does; `linalg` computes `float32` in single precision; `matrix_rank` of rank-deficient

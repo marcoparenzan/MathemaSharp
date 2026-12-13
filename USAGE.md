@@ -2,11 +2,14 @@
 
 ## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
 
-Install: not packed and not in the local feed yet. Reference the project:
+Install from the local feed (`D:\Dev\NuGetLocalFeed`, packed 2026-12-13 from the branch):
 
-```xml
-<ProjectReference Include="..\MathemaSharp.Arrays\MathemaSharp.Arrays.csproj" />
+```powershell
+dotnet add package MathemaSharp.Arrays --version 0.1.0-net11-preview.1
 ```
+
+The other libraries released with it: `Kernels`, `Fluids`, `Geometry`, `Learning` and `Neural` 0.2.0-net11-preview.1;
+`LinearAlgebra`, `Quantum` and `TimeSeries` 0.3.0-net11-preview.1.
 
 ```csharp
 using MathemaSharp.Arrays;

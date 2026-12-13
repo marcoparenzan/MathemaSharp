@@ -1,6 +1,6 @@
 # One array, two faces — plan
 
-Status: **phases 0 to 6 done** (2026-12-13), on branch `agent/arrays-20261212` of MathemaSharp, NDSharp, PySharp, MatSharp and PlotSharp, not merged. Diary: [ARRAYS-LOG.md](ARRAYS-LOG.md).
+Status: **phases 0 to 7 done** (2026-12-13). The packages are in the local feed; the branch `agent/arrays-20261212` of MathemaSharp, NDSharp, PySharp, MatSharp and PlotSharp is not merged and not pushed. Diary: [ARRAYS-LOG.md](ARRAYS-LOG.md).
 
 ## Rules for this work
 
@@ -149,7 +149,7 @@ Each phase ends with all tests of the touched repositories green, no new warning
 - [x] **4 · `T[,]` leaves the public APIs:** LinearAlgebra and Learning first, then TimeSeries, Quantum, Geometry (contours), and Fluids last, against its benchmarks.
 - [x] **5 · NDSharp delegates,** one family at a time: shapes and views, elementwise, reductions, products, the rest. Same NumPy expectations; delete each old loop in the same step.
 - [x] **6 · Consumers.** PySharp (CLR bridge: `params` arrays and spans), MatSharp onto the shared libraries, `NDSharp.Frame`, `Plot`, `Wavelets`; `Image` and notebook kernels checked, no change needed.
-- [ ] **7 · Close.** Documents, new versions, packages in the local feed, clean-room restore, ecosystem gate.
+- [x] **7 · Close.** Documents, new versions, packages in the local feed, clean-room restore, ecosystem gate.
 
 Work goes on one branch per repository (MathemaSharp, NDSharp, PySharp, MatSharp). They are merged together.
 
@@ -161,6 +161,7 @@ Work goes on one branch per repository (MathemaSharp, NDSharp, PySharp, MatSharp
 | `NDSharp.Frame/Binning.cs` | its own even spacing and binary search | pandas edge rules |
 | `MatrixAlgebra.LeastSquares` | a second QR | it detects rank deficiency, `HouseholderQr` does not |
 | `MathemaSharp.Core/Signals.*` and `Kernels.Fourier` | two FFTs | contracts not compared yet |
+| `NDSharp/Fft.cs` | computes in `complex128` for every input | NumPy 2 keeps single precision: a difference, not yet changed |
 
 ## Done means
 
@@ -169,6 +170,11 @@ Work goes on one branch per repository (MathemaSharp, NDSharp, PySharp, MatSharp
 3. No benchmark is worse by more than 10 % without an explanation accepted by the owner. The stopwatch timings of phase 0 move by up to 50 % between runs and cannot show this: phase 1 starts by measuring the same cases with BenchmarkDotNet, on the unchanged code.
 4. The documents describe the new layering, and the old decision is marked as replaced.
 5. The Generic Math test passes, and the boundary list contains only the cases of the rule.
+
+Where this stands: 1, 2 and 4 hold. For 3, see "Phase 7" in the diary: one case is 14 % above the first measurement of the unchanged code
+and within 7 % of its later ones; the owner has not accepted it yet. For 5, the test is `BoundaryTests` in `Kernels.Tests` and
+`NDSharp.Tests`; two cases go beyond the table of the rule and are for the owner to accept: `NDSharp.Frame` stores pandas' `float64`
+as the dynamic arrays store a dtype, and the transforms of `NDSharp.Fft` are `complex128` only.
 
 ## Risks
 
