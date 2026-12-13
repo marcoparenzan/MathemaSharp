@@ -75,7 +75,7 @@ The filter **keeps the state**: to filter another series a new one is created.
 
 ## `VarModel` — ch. 7
 
-`VarModel.Fit(y, order)` with `y` of shape `T[time, series]` → `VarModel<T>(Intercept[], Coefficients[][,], ResidualCovariance[,])`. `model.Forecast(history, horizon)` → `T[horizon, series]`; `IsStableOrder1Bivariate()` only for VAR(1) $2\times2$.
+`VarModel.Fit(y, order)` with `y` an `NDArray<T>` [time, series] → `VarModel<T>(Intercept, Coefficients, ResidualCovariance)`: a `T[]`, one `NDArray<T>` per lag and an `NDArray<T>`. `model.Forecast(history, horizon)` → `NDArray<T>` [horizon, series]; `IsStableOrder1Bivariate()` only for VAR(1) $2\times2$.
 
 ## `Garch11` — ch. 8
 
@@ -96,7 +96,7 @@ The filter **keeps the state**: to filter another series a new one is created.
 | Function | Notes |
 |---|---|
 | `MatrixAlgebra.LeastSquares(X, y)` | Householder QR; dependent columns → exception |
-| `Multiply`, `Transpose`, `Identity` | |
+| `MatMul`, `Transpose`, `Combine.Identity<T>(n)` | on `NDArray<T>`, from `MathemaSharp.Arrays` |
 | `Simulation.Arma(random, n, constant, phi, theta, sigma, burnIn = 200)` | |
 | `Simulation.RandomWalk(random, n)` / `(random, n, start, drift, sigma)` | |
 | `Simulation.Garch(random, model, n)`, `Simulation.Var(random, model, n, sigma)` | |

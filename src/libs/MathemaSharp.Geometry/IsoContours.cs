@@ -15,10 +15,10 @@ public static class IsoContours
         ArgumentNullException.ThrowIfNull(field);
         if(field.Rank!=2||field.Size==0||field.Size>100000)throw new ArgumentException("Fields require 1 to 100000 samples.",nameof(field));
         if(mask is not null&&!mask.Shape.SequenceEqual(field.Shape))throw new ArgumentException("Mask dimensions must match samples.",nameof(mask));
-        // Compare in double only for this legacy magnitude guard, not the interpolation arithmetic.
-        int rows=field.Shape[0],columns=field.Shape[1];
-        for(var r=0;r<rows;r++)for(var c=0;c<columns;c++)if(mask?[r,c]!=true&&(!T.IsFinite(field[r,c])||double.CreateSaturating(T.Abs(field[r,c]))>1e12))throw new ArgumentException("Unmasked samples must be finite and within ±1e12.",nameof(field));
-        if(!T.IsFinite(level)||double.CreateSaturating(T.Abs(level))>1e12)throw new ArgumentOutOfRangeException(nameof(level));
+        // The magnitude guard of the first version; a format that cannot hold 1e12 saturates to infinity and only rejects non-finite values.
+        int rows=field.Shape[0],columns=field.Shape[1];var limit=T.CreateSaturating(1e12);
+        for(var r=0;r<rows;r++)for(var c=0;c<columns;c++)if(mask?[r,c]!=true&&(!T.IsFinite(field[r,c])||T.Abs(field[r,c])>limit))throw new ArgumentException("Unmasked samples must be finite and within ±1e12.",nameof(field));
+        if(!T.IsFinite(level)||T.Abs(level)>limit)throw new ArgumentOutOfRangeException(nameof(level));
         var segments=Trace(rows,columns,(r,c)=>field[r,c],c=>T.CreateChecked(c),r=>T.CreateChecked(r),level,mask,false,preserveDegenerateSegments,false);
         var result=new Segment2<T>[segments.Count];for(var i=0;i<result.Length;i++){var s=segments[i];result[i]=new(new(s.X1,s.Y1),new(s.X2,s.Y2));}return result;
     }

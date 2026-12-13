@@ -917,10 +917,11 @@ The generator uses mpmath 1.3.0 with 200 digits, isolated in ops/.venv-oracles (
 ### Solution with diagnostics
 
 ```csharp
+using MathemaSharp.Arrays;
 using MathemaSharp.LinearAlgebra;
 
-var report = LinearSystemDiagnostics.Solve<double>(
-    new double[,] { { 2, 0 }, { 0, 4 } }, [2, 8]);
+var report = LinearSystemDiagnostics.Solve(
+    NDArray<double>.From(new double[,] { { 2, 0 }, { 0, 4 } }), [2, 8]);
 // Solution=[1,2], ConditionInfinityEstimate=2, IsIllConditioned=false
 ```
 
@@ -1011,7 +1012,7 @@ Namespace: `MathemaSharp.LinearAlgebra`. Notebooks: `notebooks/LinearAlgebra/`.
 
 - [01-lu](notebooks/LinearAlgebra/01-lu.ipynb)
 
-Use `LuFactorization<T>.Create(matrix)` and `Solve(rhs)` to reuse the same factorisation; nearly singular pivots are rejected.
+Matrices are `NDArray<T>` of `MathemaSharp.Arrays` (`NDArray<T>.From(new T[,] { ... })` copies a CLR array into one). Use `LuFactorization<T>.Create(matrix)` and `Solve(rhs)` to reuse the same factorisation; nearly singular pivots are rejected.
 
 ### MathemaSharp.Quantum — Usage
 
@@ -1101,7 +1102,7 @@ Inspect Kind before using result coordinates. PointPolygonDistance is to the fil
 ### Iso-contours source preview
 Installation: ProjectReference to MathemaSharp.Geometry.csproj, not a published package.
 ```csharp
-var segments = IsoContours.MarchingSquares(new double[,] {{0,2},{0,2}}, 1d);
+var segments = IsoContours.MarchingSquares(NDArray<double>.From(new double[,] {{0,2},{0,2}}), 1d);   // using MathemaSharp.Arrays
 ```
 Coordinates are sample indices; optional mask excludes cells touching a masked vertex. For PlotSharp users all existing overloads remain unchanged.
 
@@ -1118,9 +1119,10 @@ Angles are degrees; viewport width/height/mids are caller supplied. Screen Y inc
 `MathemaSharp.Learning` is source only for now: reference `src/libs/MathemaSharp.Learning/MathemaSharp.Learning.csproj`.
 
 ```csharp
+using MathemaSharp.Arrays;
 using MathemaSharp.Learning;
 
-double[,] x = { { 1, 20 }, { 2, 18 }, { 3, double.NaN }, { 4, 25 } };   // one row per observation; NaN = missing
+var x = NDArray<double>.From(new double[,] { { 1, 20 }, { 2, 18 }, { 3, double.NaN }, { 4, 25 } });   // one row per observation; NaN = missing
 double[] y = [1.0, 1.2, 3.1, 3.3];
 
 var tree = RegressionTree.Fit<double>(x, y, new() { MaxDepth = 2 });
@@ -1178,7 +1180,7 @@ Data and hyperparameters are of the element type `T`: rates and discounts are pr
 ```csharp
 using MathemaSharp.Learning;
 
-var world = new GridWorld(["...G", ".#.X", "S..."], slip: 0.2);
+var world = new GridWorld<double>(["...G", ".#.X", "S..."], new() { Slip = 0.2 });
 var (values, returns) = ReinforcementLearning.QLearning(world);
 
 var index = new HnswIndex<float>(dimension: 3, VectorDistance.Cosine);

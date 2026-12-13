@@ -2,8 +2,8 @@
 
 ## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
 
-Phases 0 to 3 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md) done. Next:
-4 `T[,]` out of the public APIs, 5 NDSharp delegates, 6 consumers, 7 close.
+Phases 0 to 4 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md) done. Next:
+5 NDSharp delegates, 6 consumers, 7 close.
 
 ## Current common-core step 2: lane kernels for reductions and scans (2026-11-02)
 

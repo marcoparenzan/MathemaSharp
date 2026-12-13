@@ -4,8 +4,8 @@
 
 `MathemaSharp.Arrays` sits between `MathemaSharp.Kernels` (loops over spans, no shapes) and the libraries that work on n-dimensional data.
 `NDArray<T>` is a shared `T[]` with shape, signed or zero strides and offset; constraints sit on the operations, not on the container, so
-`bool` and `long` fit. Phases 1 to 3 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md) are done: the library exists, has replaced the typed types of NDSharp, and carries
-`MathemaSharp.Neural`. NDSharp's operations, Learning and LinearAlgebra move onto it in the later phases; the decision under "Numbers and NDSharp" is replaced by that plan.
+`bool` and `long` fit. Phases 1 to 4 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md) are done: the library exists, has replaced the typed types of NDSharp, carries
+`MathemaSharp.Neural`, and is the matrix type of the public APIs (no `T[,]`). NDSharp's operations move onto it in the next phase; the decision under "Numbers and NDSharp" is replaced by that plan.
 
 ## Current independent binary power/logarithm corpus
 
@@ -750,8 +750,8 @@ Core, TimeSeries, Quantum and NDSharp inherit `net11.0` from `src/Directory.Buil
 | Precision: InvoiceTotal, DecimalScale | System.Decimal | Non-generic specialisations; scale tied to the decimal layout |
 | Signals: Dft, HermitianDot | IEEE + `IMinMaxValue<T>`, `Complex<T>` | Generic; DFT O(N²), not FFT |
 | Signals: VectorDot | IEEE, scalar fallback if Vector<T> not supported | Generic; SIMD not guaranteed by constraint/type |
-| MatrixAlgebra: Multiply (2 overloads), Identity | `INumber<T>` | Generic, integers and decimal allowed; not Complex<T> |
-| MatrixAlgebra: Transpose | No numeric constraint | Structurally generic |
+| Arrays: MatMul, Combine.Identity | `INumberBase<T>` | Generic, integers, decimal and Complex<T> |
+| Arrays: Transpose | No constraint | A view |
 | MatrixAlgebra: NormL1/L2/Infinity, FrobeniusNorm, Determinant2x2, Inverse2x2, LeastSquares | IEEE | Generic in T; QR normalised with Hypot and unit reflectors; constraint sometimes stronger than needed |
 | LuFactorization<T>: Create, Solve, Determinant, Inverse | IEEE on the type | Generic in T, partial pivoting |
 | TimeSeries: SeriesStatistics, ReferenceForecasts, Accuracy, AR/ARIMA models, smoothing, Kalman, VAR, GARCH, STL | IEEE numerical APIs; dimensional parameters int | Generic kernels; coverage per format not uniform |

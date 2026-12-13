@@ -22,9 +22,10 @@ Use: features and embeddings. **The dot product is not automatically the cosine 
 A ∈ ℝᵐˣⁿ transforms x ∈ ℝⁿ into y ∈ ℝᵐ: **y = Ax**. Rows = components of the output, columns = components of the input.
 
 ```csharp
+using MathemaSharp.Arrays;
 using MathemaSharp.LinearAlgebra;
-double[,] a = {{1, 2}, {3, 4}};
-var y = MatrixAlgebra.Multiply<double>(a, new double[] {1, 2}); // [5, 11]
+var a = NDArray<double>.From(new double[,] {{1, 2}, {3, 4}});
+var y = a.MatMul(NDArray<double>.From([1, 2], 2)); // [5, 11]
 ```
 
 Use: weights of a linear layer (the bias must be added separately).
@@ -34,17 +35,17 @@ Use: weights of a linear layer (the bias must be added separately).
 **C = AB**, with A of size m×n and B n×p, produces C m×p. Each element cᵢⱼ is the dot product of row i and column j. In general **AB ≠ BA**; the reverse product may not even be defined.
 
 ```csharp
-var squared = MatrixAlgebra.Multiply(a, a); // [[7,10],[15,22]]
+var squared = a.MatMul(a); // [[7,10],[15,22]]
 ```
 
-Use: composition of transformations and forward pass. Didactic implementation, not an optimised BLAS.
+Use: composition of transformations and forward pass. The product is `NDArray<T>.MatMul` of `MathemaSharp.Arrays`; it is not an optimised BLAS.
 
 ## 04 — Transpose
 
 **(Aᵀ)ᵢⱼ = Aⱼᵢ**, swaps rows and columns. (AB)ᵀ = BᵀAᵀ.
 
 ```csharp
-var transpose = MatrixAlgebra.Transpose(a);
+var transpose = a.Transpose(); // a view: no element is copied
 ```
 
 Use: QKᵀ in attention; this product alone is not enough to implement a Transformer. For complex matrices, the conjugate transpose is a different operation.
@@ -54,7 +55,7 @@ Use: QKᵀ in attention; this product alone is not enough to implement a Transfo
 For a 2×2 matrix, **det(A) = ad − bc**. The absolute value measures the area scale factor; the sign indicates the orientation. For real square matrices, det(A) ≠ 0 is equivalent to invertibility in exact arithmetic.
 
 ```csharp
-double[,] b = {{4, 7}, {2, 6}};
+var b = NDArray<double>.From(new double[,] {{4, 7}, {2, 6}});
 var determinant = MatrixAlgebra.Determinant2x2(b); // 10
 ```
 
@@ -66,10 +67,10 @@ The API added is only 2×2. The floating-point determinant is not a reliable tes
 
 ```csharp
 var inverse = MatrixAlgebra.Inverse2x2(b);
-var identity = MatrixAlgebra.Multiply(b, inverse);
+var identity = b.MatMul(inverse);
 // For regression: solve directly, without forming the inverse.
 var coefficients = MatrixAlgebra.LeastSquares<double>(
-    new double[,] {{1,0}, {1,1}, {1,2}}, new double[] {1,3,5}); // [1,2]
+    NDArray<double>.From(new double[,] {{1,0}, {1,1}, {1,2}}), new double[] {1,3,5}); // [1,2]
 ```
 
 The inverse normalises the scale and rejects non-finite elements or a normalised determinant ≤ 32 ULP of 1. It is a didactic safeguard, not an estimate of the condition number. Extreme results may not be representable. `LeastSquares` uses Householder QR with independent columns; not a pseudo-inverse.
@@ -110,8 +111,9 @@ Use: PCA, compression and low-rank approximation. Aᵣ = UᵣΣᵣVᵣᵀ is the
 `LuFactorization<T>` adds LU with partial pivoting, solver, determinant and inverse for non-empty real square matrices. It is a Numbers kernel independent of NDArray, written with `IFloatingPointIeee754<T>`: no intermediate conversion to `double`. The NDSharp snapshot remains unchanged and outside the solution.
 
 ```csharp
+using MathemaSharp.Arrays;
 using MathemaSharp.LinearAlgebra;
-double[,] a = {{0,2,1}, {1,1,0}, {2,0,1}};
+var a = NDArray<double>.From(new double[,] {{0,2,1}, {1,1,0}, {2,0,1}});
 var lu = LuFactorization<double>.Create(a);
 var x = lu.Solve(new double[] {7,3,5}); // [1,2,3]
 var determinant = lu.Determinant(); // -4
@@ -120,7 +122,7 @@ var inverse = lu.Inverse();
 
 The matrix is normalised by the global scale. Pivots ≤ n × ULP(1) are rejected: a conservative relative policy, not an estimate of the conditioning. `Create` rejects singular/nearly singular matrices, so `Determinant()` is not an API to obtain zero on singular matrices. Reusable factorisation, without mutating the inputs. Overflow and underflow remain possible in the chosen format, also in the determinant and for extreme scales.
 
-The products and the identity now use `INumber<T>` and also accept integers and `decimal`; the transpose requires no numeric constraints. For integers the product does not promise protection from overflow. The decompositions require floating-point numbers: integer division is not suitable. `System.Decimal` does not satisfy `IFloatingPointIeee754<T>`.
+Matrix product, transpose and identity are operations of `MathemaSharp.Arrays` (`MatMul`, `Transpose`, `Combine.Identity<T>(n)`): the product and the identity take any `INumber<T>`, integers and `decimal` included, and the transpose has no numeric constraint. For integers the product does not promise protection from overflow. The decompositions require floating-point numbers: integer division is not suitable. `System.Decimal` does not satisfy `IFloatingPointIeee754<T>`.
 
 **Complete conversion still to do:** FFT, general eigenvalues, wavelets and distributions of the snapshot remain NDSharp implementations, not MathemaSharp Generic Math kernels. The NDArray bridge also keeps using double and explicit conversions; it does not automatically preserve the precision of the IEEE decimal formats. The dynamic NDArray storage was not converted nor were the imported notebooks rerun.
 

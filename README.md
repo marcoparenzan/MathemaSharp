@@ -18,7 +18,8 @@ A family of mathematics libraries based on Generic Math. The brand is written **
 ## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
 
 `MathemaSharp.Arrays`: `NDArray<T>`, an n-dimensional array generic over the Generic Math interfaces, with views (including reversed ones),
-broadcasting, elementwise operations, reductions and matrix products. `MathemaSharp.Neural` is built on it: `Variable<T>` (formerly `Tensor<T>`). See [ARRAYS-PLAN.md](ARRAYS-PLAN.md) and [USAGE.md](USAGE.md).
+broadcasting, elementwise operations, reductions and matrix products. `MathemaSharp.Neural` is built on it: `Variable<T>` (formerly `Tensor<T>`).
+Matrices in the public APIs of the libraries are `NDArray<T>`, not `T[,]`. See [ARRAYS-PLAN.md](ARRAYS-PLAN.md) and [USAGE.md](USAGE.md).
 
 ## Current independent binary power/logarithm corpus
 

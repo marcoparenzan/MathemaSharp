@@ -37,6 +37,9 @@ The green complete gate is documented in `D:\Dev\BuildArtifacts\ecosystem-valida
   hyperparameters in `T` (`Diffusion`, `CartPole<T>`, `PolicyGradient`, optimisers, `Generate`). `Kernels`: products that add into their result.
 - Training step of the benchmark: 107.5 µs and 113 kB, was 286 µs and 107 kB. `float` results can differ from before in the last bits.
 - Tests: MathemaSharp 1054 passed, 0 failed.
+- **Breaking:** no public `T[,]` any more, `NDArray<T>` instead, in `LinearAlgebra`, `TimeSeries`, `Quantum` (0.3.0-net11-preview.1), `Learning`,
+  `Fluids`, `Geometry`, `Kernels` (0.2.0-net11-preview.1). `MatrixAlgebra.Multiply`, `Transpose`, `Identity` removed; `GridStencils` takes a span
+  and a width. Reinforcement learning, general eigenvalues and boosting options generic in `T`. Results unchanged, bit for bit.
 
 ## Neural networks, BPE, reinforcement learning, vector search (2026-12-12)
 

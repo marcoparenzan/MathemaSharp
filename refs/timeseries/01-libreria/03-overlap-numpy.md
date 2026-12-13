@@ -15,7 +15,7 @@ In PySharp `import numpy as np` **is not CPython's NumPy** (no C extensions): it
 | Quantiles | `Statistics.Quantile` | `np.quantile`, `np.percentile` | identical (0): same linear interpolation |
 | Seasonal difference | `Statistics.Difference(y, m)` | `y[m:] - y[:-m]` | identical (0) |
 | Cumulative sum (integrating the differences, ARIMA with $d\ge1$) | internal to `ArimaModel.Forecast` | `np.cumsum` | |
-| Matrix product | `MatrixAlgebra.Multiply` | `np.dot`, `np.matmul` | |
+| Matrix product | `NDArray<T>.MatMul` | `np.dot`, `np.matmul` | |
 | Least squares | `MatrixAlgebra.LeastSquares` (Householder QR) | `np.linalg.lstsq` | same problem; NDSharp's internal algorithm was not verified |
 | Fourier transform | `Signals.Dft` ($O(N^2)$, **didactic**) | `np.fft.fft` | same values; for large $N$ use `np.fft` |
 | Moving average (STL's low-pass filter) | internal to `Stl` | `np.convolve(x, np.ones(m)/m, 'valid')` | |
@@ -67,7 +67,7 @@ Present in PySharp, absent from the library:
 | Consequence | **the same seed gives different numbers**: to reproduce a series between C# and PySharp use `Simulate.Arma(seed, …)`, not `np.random` | |
 | Covariance divisor | $n$ (autocovariance) | `np.cov`: $n-1$ by default (`bias=True` → $n$) |
 | Formats | `float`, `double`, `Half`, `Decimal32/64/128` | `float32`, `float64`, integers, complex; **no decimal** |
-| Matrix layout | `T[,]` (or flattened in `Interop`) | `ndarray` with strides and views |
+| Matrix layout | `NDArray<T>` with strides and views (flattened in `Interop`) | `ndarray` with strides and views |
 
 ## E · How to use them together
 

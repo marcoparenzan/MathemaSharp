@@ -180,3 +180,31 @@ fingerprints of phase 0 changed for that reason, the other 124 did not. Notebook
 does: the figure was wrong already, and is corrected.
 
 **Tests.** MathemaSharp solution 1054 passed, 0 failed.
+
+## Phase 4 (2026-12-13)
+
+**Done.** No public signature of the libraries takes or returns a `T[,]`; they use `NDArray<T>`. `LinearAlgebra` 0.3.0, `TimeSeries` 0.3.0,
+`Quantum` 0.3.0, `Learning` 0.2.0, `Fluids` 0.2.0, `Geometry` 0.2.0, `Kernels` 0.2.0 (all `-net11-preview.1`). `MatrixAlgebra.Multiply`,
+`Transpose` and `Identity` are gone: `NDArray<T>.MatMul`, `Transpose` and `Combine.Identity<T>(n)` replace them. `GridStencils` and
+`Calculus.CumulativeTrapezoidAlongRows` take a span and the width of a row. Consumers updated: `NDSharp.Mathema`, MatSharp (column-major data
+is passed as a view, without a copy), PlotSharp contours, and the Navier-Stokes article.
+
+**Generic Math.** Reinforcement learning, general eigenvalues and the options of gradient boosting are generic. `BoostingOptions.InitialScore`
+is `NaN` by default, meaning the best constant.
+
+**Results.** 241 groups of results recorded before the change are bit-identical after it. The text outputs of the notebooks are identical too;
+what differs is the runtime version, timings, and the signatures printed by the API catalogues.
+
+**Fluids benchmarks** (BenchmarkDotNet, in process). Cavity step: 1610 µs before, 1482 after, 56 B per step in both. Vorticity: 347 µs, then
+310. Lattice step, whose code did not change: 418 to 527 µs before and 449 to 598 after in alternated runs, so no difference can be read on
+this machine.
+
+**PySharp.** A typed array could not be indexed from Python: its indexer takes a span and returns a reference, and reflection can call neither.
+The CLR bridge now reads and writes single elements, with negative positions, and reads `Shape` and `Strides`; one test. Methods that take a
+`params` span (`Transpose()`, `Reshape`) are still not callable from Python: phase 6.
+
+**Notebooks.** 32 run. Those that used the old signatures are ported; `notebooks/shared/*.csx` now reference `MathemaSharp.Arrays`.
+
+**Tests.** MathemaSharp 1054, NDSharp 862, MatSharp 337, PlotSharp 252, PySharp 1719 (13 skipped), PySharp kernel 8 (1 skipped), all passed.
+`ThreadingLocalTests` failed once in a full PySharp run and passed in three runs alone and in the next full run: it is unstable.
+The `selftest` of the article passed.

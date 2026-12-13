@@ -2,7 +2,11 @@
 
 ## Arrays: one typed array under the dynamic one (2026-12-12, branch, not merged)
 
-- Phases 4–7 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md).
+- Phases 5–7 of [ARRAYS-PLAN.md](ARRAYS-PLAN.md).
+- From PySharp, a `NDArray<T>` can be indexed, but methods taking a `params` span (`Transpose()`, `Reshape`) cannot be called.
+- Release builds of a consumer solution (NDSharp, PySharp, MatSharp, PlotSharp) use Debug copies of the MathemaSharp libraries, because the
+  `.slnx` files do not list them. Packages made with `dotnet pack` are not affected. Older than the arrays work; to fix before comparing speeds.
+- `PySharp.Tests` `ThreadingLocalTests` is unstable: one failure in a full run, not reproduced.
 - The gate step `navier-web-ui` can fail when its web server does not start in time.
 - `ops/VerifyNet11Packages.cs` still uses the API of the packages in the feed (`ToTypedNDArray` on the old type): update at phase 7.
 - No zero-copy conversion to `System.Numerics.Tensors.Tensor<T>` yet.

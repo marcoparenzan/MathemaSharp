@@ -95,11 +95,11 @@ Lines outside comments that mention `double`, `float` or the non-generic `Comple
 | Project | Lines | Known work | Phase |
 |---|---|---|---|
 | `Kernels` | 63 | done: FFT and complex order on `Complex<T>`, quantile positions in their own type | 1 ✓ |
-| `LinearAlgebra` | 84 | general eigenvalues on `Complex` of `double` only, to `Complex<T>` | 4 |
+| `LinearAlgebra` | 84 | done: general eigenvalues on `Complex<T>`; what is left is a forwarder for `System.Numerics.Complex` and tolerance constants converted into `T` | 4 ✓ |
 | `Neural` | 50 | done: data and hyperparameters in `T`; what is left are `Random` draws and published constants, converted where they are read | 3 ✓ |
-| `Learning` | 29 | `ReinforcementLearning`: transitions, rewards and values in `double` | 4 |
-| `TimeSeries` | 62 | almost all is the `Interop` facade: boundary | 4, check |
-| `Core`, `Geometry`, `Fluids` | 21 | to read | 4 |
+| `Learning` | 29 | done: reinforcement learning generic; boosting fractions, quantile level and initial score in `T` | 4 ✓ |
+| `TimeSeries` | 62 | checked: the `Interop` facade (boundary), constants converted by `Num.C`, one random draw, one window length | 4 ✓ |
+| `Core`, `Geometry`, `Fluids` | 21 | read: physical constants and published tables, converted where read; the contour magnitude guard now compares in `T` | 4 ✓ |
 | `Quantum` | 0 | already generic | none |
 | `NDSharp` | 356 | random distributions, linear algebra, integration, kernel routing, casts and printing | 5 |
 | NDSharp complex product and quotient | | `System.Numerics.Complex` operators differ from NumPy in the last bits, in both precisions; `Complex<float>` does too. Own generic operations: fused multiply-add for the product, Smith's algorithm for the quotient. **This changes results, towards NumPy** | 5 |
@@ -146,9 +146,9 @@ Each phase ends with all tests of the touched repositories green, no new warning
 - [x] **1 · `MathemaSharp.Arrays`.** Container, views, broadcasting, walker, elementwise, reductions, products. Tests in `float`, `double`, `Decimal128`, `Complex`, `bool`, `long`; property tests over strides against a naive reference.
 - [x] **2 · Retire the old typed types.** `ArrayView<T>` and `NDArray<T>` of NDSharp replaced; bridges in `NDSharp.Mathema`, PySharp and MatSharp updated.
 - [x] **3 · Neural on Arrays.** Same PyTorch references and finite differences; new references for the broadcasting cases that are new.
-- [ ] **4 · `T[,]` leaves the public APIs:** LinearAlgebra and Learning first, then TimeSeries, Quantum, Geometry (contours), and Fluids last, against its benchmarks.
+- [x] **4 · `T[,]` leaves the public APIs:** LinearAlgebra and Learning first, then TimeSeries, Quantum, Geometry (contours), and Fluids last, against its benchmarks.
 - [ ] **5 · NDSharp delegates,** one family at a time: shapes and views, elementwise, reductions, products, the rest. Same NumPy expectations; delete each old loop in the same step.
-- [ ] **6 · Consumers.** PySharp (Numpy, Pandas, Matplotlib, Cv2), MatSharp (`LinAlg.cs` onto the shared libraries), `NDSharp.Frame`, `Plot`, `Image`, `Wavelets`, notebook kernels.
+- [ ] **6 · Consumers.** PySharp (Numpy, Pandas, Matplotlib, Cv2; the CLR bridge cannot call methods taking a `params` span, such as `Transpose()` and `Reshape`), MatSharp (`LinAlg.cs` onto the shared libraries), `NDSharp.Frame`, `Plot`, `Image`, `Wavelets`, notebook kernels.
 - [ ] **7 · Close.** Documents, new versions, packages in the local feed, clean-room restore, ecosystem gate.
 
 Work goes on one branch per repository (MathemaSharp, NDSharp, PySharp, MatSharp). They are merged together.
