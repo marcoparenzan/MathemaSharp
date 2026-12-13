@@ -72,10 +72,40 @@ public readonly record struct Comoments<T>(long Count, T MeanX, T MeanY, T SumSq
     public T Covariance(int ddof = 1) => Count > ddof ? SumProducts / T.CreateChecked(Count - ddof) : T.NaN;
 }
 
+/// <summary>The rank given to tied elements: their mean position, the first, the last, their order of appearance, or the number of
+/// their group.</summary>
+public enum RankMethod { Average, Min, Max, First, Dense }
+
 /// <summary>Order statistics, counting and numerical integration or differentiation along a lane. Same conventions as <see cref="Reductions"/>:
 /// semantic choices are parameters, results are written lane by lane, destinations must not overlap sources.</summary>
 public static class Statistics
 {
+    /// <summary>Ranks, from 1, the elements listed in <paramref name="order"/>, which is already in rank order:
+    /// <paramref name="startsGroup"/> is true where an element is not tied with the one before it. Each rank is written at the
+    /// element's own position in <paramref name="ranks"/>; the other positions are left alone. Returns the number of groups of ties.</summary>
+    public static int Rank<T>(ReadOnlySpan<int> order, ReadOnlySpan<bool> startsGroup, Span<T> ranks, RankMethod method)
+        where T : IFloatingPointIeee754<T>
+    {
+        if (startsGroup.Length != order.Length) throw new ArgumentException("One flag for each element of the order.", nameof(startsGroup));
+        int groups = 0;
+        for (int first = 0, end; first < order.Length; first = end)
+        {
+            for (end = first + 1; end < order.Length && !startsGroup[end]; end++) { }
+            groups++;
+            for (int k = first; k < end; k++)
+                ranks[order[k]] = method switch
+                {
+                    RankMethod.Average => T.CreateChecked(first + 1 + end) / T.CreateChecked(2),
+                    RankMethod.Min => T.CreateChecked(first + 1),
+                    RankMethod.Max => T.CreateChecked(end),
+                    RankMethod.First => T.CreateChecked(k + 1),
+                    RankMethod.Dense => T.CreateChecked(groups),
+                    _ => throw new ArgumentOutOfRangeException(nameof(method)),
+                };
+        }
+        return groups;
+    }
+
     // ------------------------------------------------------------------ quantile
 
     /// <summary>Quantiles with the probabilities in <c>double</c>, the positions NumPy and MATLAB use for data of any type.</summary>
