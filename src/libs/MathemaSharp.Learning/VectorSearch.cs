@@ -57,6 +57,17 @@ public abstract class VectorIndex<T> where T : IFloatingPointIeee754<T>
         return Metric == VectorDistance.Cosine ? T.One - s : -s;
     }
 
+    /// <summary>The vectors of a saved index, as they were stored: preparing them again could change their last bit.</summary>
+    private protected void Restore(System.Text.Json.JsonElement saved)
+    {
+        foreach (var item in saved.GetProperty("vectors").EnumerateArray())
+        {
+            var v = Serialization.ModelJson.Numbers<T>(item, "values");
+            Serialization.ModelJson.Require(v.Length == Dimension && v.All(T.IsFinite), "A stored vector is not valid.");
+            Vectors.Add(v);
+        }
+    }
+
     /// <summary>Stores a copy of the vector and returns its id.</summary>
     public abstract int Add(ReadOnlySpan<T> vector);
 
@@ -65,7 +76,7 @@ public abstract class VectorIndex<T> where T : IFloatingPointIeee754<T>
 }
 
 /// <summary>Compares the query with every vector: exact, and the yardstick for approximate indexes.</summary>
-public sealed class ExactIndex<T>(int dimension, VectorDistance distance = VectorDistance.Euclidean) : VectorIndex<T>(dimension, distance)
+public sealed partial class ExactIndex<T>(int dimension, VectorDistance distance = VectorDistance.Euclidean) : VectorIndex<T>(dimension, distance)
     where T : IFloatingPointIeee754<T>
 {
     public override int Add(ReadOnlySpan<T> vector) { Vectors.Add(Prepare(vector)); return Count - 1; }
@@ -83,10 +94,10 @@ public sealed class ExactIndex<T>(int dimension, VectorDistance distance = Vecto
 /// decreasing density. A search walks greedily down from the top and explores the bottom level with a list of <c>efSearch</c> candidates,
 /// so it looks at a small part of the collection and may miss some of the true neighbours.
 /// </summary>
-public sealed class HnswIndex<T> : VectorIndex<T> where T : IFloatingPointIeee754<T>
+public sealed partial class HnswIndex<T> : VectorIndex<T> where T : IFloatingPointIeee754<T>
 {
     readonly List<List<int>[]> links = [];   // links[id][level]
-    readonly int m, efConstruction;
+    readonly int m, efConstruction, seed;
     readonly Random random;
     int entry = -1;
 
@@ -97,6 +108,7 @@ public sealed class HnswIndex<T> : VectorIndex<T> where T : IFloatingPointIeee75
         ArgumentOutOfRangeException.ThrowIfLessThan(efConstruction, 1);
         this.m = m;
         this.efConstruction = efConstruction;
+        this.seed = seed;
         random = new Random(seed);
     }
 

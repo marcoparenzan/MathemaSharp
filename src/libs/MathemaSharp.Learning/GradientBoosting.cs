@@ -67,7 +67,7 @@ public sealed record BoostingOptions<T> where T : IFloatingPointIeee754<T>
 }
 
 /// <summary>A fitted sum of trees: score(x) = initial + learning rate · Σ treeᵢ(x).</summary>
-public sealed class BoostedTrees<T> where T : IFloatingPointIeee754<T>
+public sealed partial class BoostedTrees<T> where T : IFloatingPointIeee754<T>
 {
     readonly RegressionTree<T>[] trees;
 

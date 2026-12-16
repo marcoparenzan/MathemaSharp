@@ -16,7 +16,7 @@ Correct, readable and verified implementations in Generic Math. They do not comp
 
 Changed during the work: softmax and convolution stayed in `Neural`, where their gradients are, instead of going to `Kernels`.
 
-NDSharp depends on MathemaSharp, never the opposite: the tensor of `MathemaSharp.Neural` cannot be `NDArray`.
+NDSharp depends on MathemaSharp, never the opposite. Since the arrays work, `MathemaSharp.Neural` computes on `MathemaSharp.Arrays.NDArray<T>`, the typed array under NDSharp.
 
 ## Phases
 
@@ -29,7 +29,7 @@ NDSharp depends on MathemaSharp, never the opposite: the tensor of `MathemaSharp
 - [x] **6 · Reinforcement learning and diffusion.** Value iteration, Q-learning, REINFORCE; diffusion on points and 8×8 pictures; notebooks `Learning/06` and `07`.
 - [x] **7 · Vector search.** Exact search and HNSW; notebook `Learning/08`.
 
-The ecosystem gate is not green (see OPENPOINTS): no failing step depends on these libraries.
+The ecosystem gate has been green since 2026-12-12.
 
 ## How each part is checked
 

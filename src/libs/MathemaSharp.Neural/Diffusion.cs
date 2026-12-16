@@ -18,7 +18,7 @@ public sealed record DiffusionOptions<T>(int Dimension, int Steps = 100, int Hid
 /// an example and ask a network which noise it was. Generation: start from pure noise and remove the estimated noise one step at a time.
 /// The network is a perceptron, so it suits points and very small images. Many vectors are a matrix [count, dimension].
 /// </summary>
-public sealed class Diffusion<T> : IModule<T> where T : IFloatingPointIeee754<T>
+public sealed partial class Diffusion<T> : IModule<T> where T : IFloatingPointIeee754<T>
 {
     const int TimeWidth = 16;
     readonly DiffusionOptions<T> options;

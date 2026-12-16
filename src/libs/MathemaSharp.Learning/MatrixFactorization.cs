@@ -44,7 +44,7 @@ public sealed record FactorizationOptions<T> where T : IFloatingPointIeee754<T>
 }
 
 /// <summary>A fitted factorisation. A user or item without ratings has zero factors and bias, so its prediction falls back on the mean and on the other bias.</summary>
-public sealed class FactorModel<T> where T : IFloatingPointIeee754<T>
+public sealed partial class FactorModel<T> where T : IFloatingPointIeee754<T>
 {
     readonly T[][] users, items;   // each vector: the k factors, then the bias when the model has one
     readonly int[][] rated;

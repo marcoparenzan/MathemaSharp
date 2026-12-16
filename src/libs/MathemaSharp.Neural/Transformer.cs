@@ -69,7 +69,7 @@ public sealed record GptOptions(int Vocabulary, int Context = 32, int Width = 32
 /// A decoder-only language model of the GPT family at teaching size: token and position embeddings, transformer blocks, and a
 /// final layer that gives, for every position, the scores of the next token.
 /// </summary>
-public sealed class TinyGpt<T> : IModule<T> where T : IFloatingPointIeee754<T>
+public sealed partial class TinyGpt<T> : IModule<T> where T : IFloatingPointIeee754<T>
 {
     readonly Variable<T> tokens, positions;
     readonly Normalization<T> last;

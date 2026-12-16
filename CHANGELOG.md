@@ -27,6 +27,12 @@ Reconstructed log of the work documented in MathemaSharp and in the linked repos
 
 The green complete gate is documented in `D:\Dev\BuildArtifacts\ecosystem-validation\20261027-223603`. It must not be presented as a verification of the working tree following the preparation of the second notebook.
 
+## Saving and loading models (2026-12-16)
+
+`MathemaSharp.Learning` and `MathemaSharp.Neural` 0.2.0-net11-preview.2: `Save` and `Load` for every trained model, `SaveParameters` and
+`LoadParameters` for hand-made networks. Versioned JSON, numbers as invariant-culture text, checks on load. Not saved: optimiser and random
+state of the networks.
+
 ## Arrays: one typed array under the dynamic one (2026-12-12, merged 2026-12-13)
 
 **Phase 6, consumers (2026-12-13).** New in `Kernels`: `Windows` (rolling and exponential statistics), `Comoments`, `CumulativeProduct`,

@@ -63,7 +63,7 @@ public sealed record PolicyGradientOptions<T>(int Observations, int Actions, int
 /// REINFORCE (Williams, 1992) with a normalised baseline: play some episodes, then make more likely the actions that were followed
 /// by more discounted reward than usual. The policy is a perceptron whose outputs are the logits of the actions.
 /// </summary>
-public sealed class PolicyGradient<T> : IModule<T> where T : IFloatingPointIeee754<T>
+public sealed partial class PolicyGradient<T> : IModule<T> where T : IFloatingPointIeee754<T>
 {
     readonly Perceptron<T> policy;
     readonly Adam<T> optimizer;

@@ -83,7 +83,7 @@ public sealed class GridWorld<T> : IDecisionProcess<T> where T : IFloatingPointI
 }
 
 /// <summary>The value of each action in each state.</summary>
-public sealed class ActionValues<T> where T : IFloatingPointIeee754<T>
+public sealed partial class ActionValues<T> where T : IFloatingPointIeee754<T>
 {
     readonly T[] q;
 

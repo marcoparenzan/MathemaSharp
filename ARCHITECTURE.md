@@ -919,6 +919,13 @@ It depends on `MathemaSharp.Arrays` and `MathemaSharp.Kernels`. `Variable<T>` is
 
 Evidence: `ops/GenerateNeuralOracle.py` freezes outputs and gradients of PyTorch 2.5.1 for 30 operations and two optimisers (tolerance 1e-10); finite differences in `double` and `Decimal128`.
 
+## Saved models (2026-12-16)
+
+One JSON format for both libraries, written by `src/libs/Shared/ModelJson.cs`, compiled into each so that neither needs a new public
+type or package. Header: format, version 1, kind, number type. Numbers are strings in the invariant culture: JSON numbers cannot hold
+NaN, the infinities or 34 decimal digits. Loading checks shapes and indices (a tree child must follow its parent, an HNSW link must exist
+on its level) before anything is used, and `LoadParameters` changes nothing unless every parameter matches.
+
 ## Vectorised MatMul (2026-12-12)
 
 For `float` and `double`, `Products.MatMul` adds several columns at once with `Vector<T>` (multiply, then add; no fused multiply-add), and `MatMulParallel` gives one row to each task. Both keep the order of every sum, so the bits are those of the triple loop (tested, including signed zeros, infinities and NaN). Measured on 8 cores, 1024×1024: `float` 827 ms scalar, 176 ms vectorised, 59 ms parallel; `double` 816, 391, 116. At 64×64 `double` shows no gain.

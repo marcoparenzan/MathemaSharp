@@ -1060,4 +1060,9 @@ All the phases of [LEARNING-PLAN.md](LEARNING-PLAN.md) are done at teaching size
 - [x] `MathemaSharp.Learning` 0.1.0-net11-preview.2: trees and boosting, matrix factorisation, BPE, value iteration and Q-learning, exact and HNSW search.
 - [x] `MathemaSharp.Neural` 0.1.0-net11-preview.1: tensors with reverse-mode differentiation, layers, SGD and Adam, tiny GPT, diffusion, REINFORCE.
 - [x] `MathemaSharp.Kernels` 0.1.0-net11-preview.3: vectorised and parallel `MatMul`.
-- [ ] Possible next steps, none decided: benchmarks of training, a faster convolution, saving and loading models, PySharp or MatSharp bindings, the notebooks in the ecosystem gate.
+- [ ] Possible next steps, none decided: benchmarks of training, a faster convolution, optimiser state in saved models, PySharp or MatSharp bindings, the notebooks in the ecosystem gate.
+
+
+## 2026-12-16 — saving and loading models
+
+- [x] Done for every model of `Learning` and `Neural` (0.2.0-net11-preview.2).

@@ -396,7 +396,7 @@ The 14 "warm calls allocate zero managed bytes" tests (13 in Core.Tests, `Reduct
 
 ## Machine learning — trees, boosting, factorisation (2026-12-12)
 
-- `MathemaSharp.Learning` is not in the feed: it needs `MathemaSharp.Kernels`, which is not there either. Both are to be packed at the end of phase 1 of [LEARNING-PLAN.md](LEARNING-PLAN.md).
+- `MathemaSharp.Learning` and `MathemaSharp.Neural` are in the local and the public feed.
 - Speed was not measured. The search is exact and single-threaded; there are no histograms, categorical features, row weights, multi-class loss or saved models.
 - Two features that cut the rows of a small node identically have equal gains: the last bit of the sums chooses between them, so the tree can change with the number format or the library.
 - `Half` was tested on 80 rows only; its sums lose precision on larger tables.
@@ -408,7 +408,8 @@ The 14 "warm calls allocate zero managed bytes" tests (13 in Core.Tests, `Reduct
 
 - **Ecosystem gate green** on 2026-12-12 (`--no-images`, 37 of 37; latest report `20261212-135901`), with fixes in JupyterSharp (a plugin's SkiaSharp replaced the one a notebook asked for; `WinHttpHandler` 11.0.1) and PySharp (`bytearray` in place, needed by pika 1.5).
 - **Run the gate from PowerShell or cmd, not Git Bash**: Git Bash sets `TERM`, the QBSharp CLI (Screen9) then writes ANSI codes into redirected output and 3 of its tests fail; a fourth, on the Gorillas intro, also fails from Git Bash (cause not investigated). Not changed in Screen9.
-- `MathemaSharp.Neural`: CPU only; no saved models, no dropout, no GPU; the convolution is a plain loop through a delegate and its gradient too; one graph per step is allocated anew.
+- `MathemaSharp.Neural`: CPU only; no dropout, no GPU; the convolution is a plain loop through a delegate and its gradient too; one graph per step is allocated anew.
+- Saved models (2026-12-16): the state of optimisers and of the random generators of the networks is not saved, so training cannot be resumed step for step. A file is read whole in memory. The sizes it declares are trusted: a file built on purpose can ask for a very large allocation.
 - `TinyGpt` recomputes the whole window for each generated token. Its corpus in the notebook is eight sentences.
 - `HnswIndex` has no delete and no persistence; with many identical vectors some of them may not be reachable.
 - `PolicyGradient` was tried on a two-state bandit and on the cart-pole with three seeds.

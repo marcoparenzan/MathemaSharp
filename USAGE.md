@@ -8,7 +8,7 @@ Install from the local feed (`D:\Dev\NuGetLocalFeed`, packed 2026-12-13 from the
 dotnet add package MathemaSharp.Arrays --version 0.1.0-net11-preview.1
 ```
 
-The other libraries released with it: `Kernels`, `Fluids`, `Geometry`, `Learning` and `Neural` 0.2.0-net11-preview.1;
+The other libraries released with it: `Kernels`, `Fluids`, `Geometry`, `Learning` and `Neural` 0.2.0-net11-preview.2;
 `LinearAlgebra`, `Quantum` and `TimeSeries` 0.3.0-net11-preview.1.
 
 ```csharp
@@ -1119,7 +1119,14 @@ Angles are degrees; viewport width/height/mids are caller supplied. Screen Y inc
 
 ## Machine learning: trees and gradient boosting
 
-`MathemaSharp.Learning` is source only for now: reference `src/libs/MathemaSharp.Learning/MathemaSharp.Learning.csproj`.
+Both packages are on the feed `https://nuget.marcoparenzan.com/v3/index.json`:
+
+```powershell
+dotnet add package MathemaSharp.Learning --prerelease
+dotnet add package MathemaSharp.Neural --prerelease
+```
+
+Saving and loading models starts with `0.2.0-net11-preview.2`.
 
 ```csharp
 using MathemaSharp.Arrays;
@@ -1155,9 +1162,35 @@ var similar = films.SimilarItems(item: 0, count: 2);
 
 Choose `Factors` and `L2` on cells kept apart, and compare with `Factors = 0` (mean and biases only). `FitSgd` takes the same options plus `LearningRate` and `Decay`. Example: `notebooks/Learning/02-collaborative-filtering.ipynb`.
 
+## Saving and loading models
+
+```csharp
+using MathemaSharp.Learning;
+using MathemaSharp.Neural;
+
+model.Save("boosting.json");                                            // a fitted BoostedTrees<double>
+var again = BoostedTrees<double>.Load("boosting.json");
+
+gpt.Save("gpt.json");                                                   // a TinyGpt<float>, with its options
+var sameGpt = TinyGpt<float>.Load("gpt.json");
+
+net.SaveParameters("net.json");                                         // a network assembled by hand: parameters only
+var sameShape = new Perceptron<float>(new Random(0), 2, 8, 2);
+sameShape.LoadParameters("net.json");
+```
+
+`Save` and `Load` take a path or a `Stream`, on `RegressionTree<T>`, `BoostedTrees<T>`, `FactorModel<T>`, `ActionValues<T>`,
+`BpeTokenizer`, `ExactIndex<T>`, `HnswIndex<T>`, `TinyGpt<T>`, `Diffusion<T>` and `PolicyGradient<T>`.
+
+- The values come back bit for bit, in every number format, whatever the culture of the machine.
+- Load with the number type used to save: there is no conversion. A file of another kind or a damaged one gives `InvalidDataException`.
+- Optimiser state and random draws of the networks are not saved: the loaded model predicts the same, but resumed training
+  does not repeat an uninterrupted one. An `HnswIndex` instead keeps growing exactly as before.
+- The tokenizer is saved apart from the model that uses it.
+
 ## Neural networks, language models, search and reinforcement learning
 
-Source only for now, unless the local feed is used (`MathemaSharp.Learning`, `MathemaSharp.Neural`). Each block has an executed notebook in `notebooks/Learning`.
+Each block has an executed notebook in `notebooks/Learning`.
 
 ```csharp
 using MathemaSharp.Neural;

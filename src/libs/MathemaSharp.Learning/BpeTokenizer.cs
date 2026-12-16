@@ -7,7 +7,7 @@ namespace MathemaSharp.Learning;
 /// characters, the last one marked with <see cref="EndOfWord"/>; then adjacent pairs are merged in the order learned from a corpus.
 /// Token 0 is <see cref="Unknown"/>, used for characters never seen in training.
 /// </summary>
-public sealed class BpeTokenizer
+public sealed partial class BpeTokenizer
 {
     public const string EndOfWord = "</w>";
     public const string Unknown = "<unk>";

@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Description>Classic machine learning in Generic Math (float, double, Half, Decimal32/64/128): regression trees and gradient boosting (squared error, logistic and quantile losses, regularised exact greedy splits, missing values, sampling, early stopping), collaborative filtering by matrix factorisation (ALS and SGD), byte-pair tokenizer, value iteration and Q-learning, exact and HNSW vector search. Built on MathemaSharp.Kernels and MathemaSharp.LinearAlgebra; no native library.</Description>
-    <Version>0.2.0-net11-preview.1</Version>
+    <Version>0.2.0-net11-preview.2</Version>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/ModelJson.cs" Link="Serialization/ModelJson.cs" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../MathemaSharp.Arrays/MathemaSharp.Arrays.csproj" />
     <ProjectReference Include="../MathemaSharp.Kernels/MathemaSharp.Kernels.csproj" />

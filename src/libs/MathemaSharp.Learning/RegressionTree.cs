@@ -43,7 +43,7 @@ public readonly record struct TreeNode<T>(int Feature, T Threshold, bool Missing
 }
 
 /// <summary>A binary tree with a constant in each leaf. Node 0 is the root. A tree does not extrapolate: its outputs are the leaf values and nothing else.</summary>
-public sealed class RegressionTree<T> where T : IFloatingPointIeee754<T>
+public sealed partial class RegressionTree<T> where T : IFloatingPointIeee754<T>
 {
     readonly TreeNode<T>[] nodes;
 
