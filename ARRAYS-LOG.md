@@ -306,3 +306,11 @@ need JupyterSharp packages not yet packed, and `PlotSharp.Gallery`.
 
 **Clean room.** `ops/VerifyNet11Packages.cs` now references the released libraries at exact versions, restores into an empty cache and
 checks the typed view, `Decimal128`, the rank of `Frame`, numpy, pandas and pywt from PySharp, and MatSharp's solve and QR. Passed.
+
+## AddTransposed looked at again (2026-12-16 and 17)
+
+The +14 % of phase 7 was mostly the machine: the original code (`MathemaSharp` 07a5df9 with `NDSharp` 4dfe9a2), built again and run next to
+the current one, measured 2.58 ms, not the recorded 2.34; `NDArray<T>` 2.67 ms and `NDSharp` over it 2.72 (+3 % and +5 %, one quiet
+round). Tried: length and strides of the walker in locals, with and without a span over each row. In a loop on a reused buffer it was
+about 30 % faster; in `AddTransposed`, which allocates 8 MB per call and reads one operand across its rows, it was not (slower in one
+form, equal in the other). Not kept. Compare only runs made together on the same machine.
