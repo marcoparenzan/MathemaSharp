@@ -8,7 +8,7 @@
 - `ArrayWavelets` has not been compared with PyWavelets (not installed).
 - `PySharp.Tests` `ThreadingLocalTests` is unstable: one failure in a full run, not reproduced.
 - The gate step `navier-web-ui` can fail when its web server does not start in time.
-- `NDSharp.Fft` computes single-precision input in `complex128`; NumPy 2 gives `complex64`.
+- Closed 2026-12-17: the FFT is generic on arrays too (`MathemaSharp.Arrays.ArrayFourier`), and `NDSharp.Fft` follows NumPy 2 (float16, float32, complex64 → single precision; everything else → double). NDSharp still stores complex64 values as `System.Numerics.Complex`.
 - No zero-copy conversion to `System.Numerics.Tensors.Tensor<T>` yet.
 - MatSharp's broadcasting on `Arrays` has no benchmark.
 - BenchmarkDotNet 0.15.8 measures nothing on .NET 11 without `[InProcess]`, and exits 0: the older benchmarks are affected.

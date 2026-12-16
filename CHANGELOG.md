@@ -27,6 +27,12 @@ Reconstructed log of the work documented in MathemaSharp and in the linked repos
 
 The green complete gate is documented in `D:\Dev\BuildArtifacts\ecosystem-validation\20261027-223603`. It must not be presented as a verification of the working tree following the preparation of the second notebook.
 
+## Generic FFT on arrays (2026-12-17)
+
+- `MathemaSharp.Arrays` 0.1.0-net11-preview.2: `ArrayFourier` (`Fft`, `Ifft`, `Rfft`, `Irfft` along an axis, with cropping, padding and norms) on `NDArray<T>` and `NDArray<Complex<T>>` for any IEEE type, decimal formats included. The transform itself is the existing `Kernels.Fourier`.
+- `NDSharp` 2.8.1-net11-preview.5: `Fft` delegates to it and takes its dtypes from NumPy 2.5.5: float16, float32 and complex64 give complex64 and are computed in single precision (before, in double and rounded); Bool and 8/16-bit integers now give complex128; `irfft` of float16 gives float16.
+- Checked against the previous implementation on 580 results: identical in double precision except the sign of some zeros, within 3·10⁻⁷ in single precision. The FFT reference fingerprints of NDSharp were regenerated.
+
 ## Saving and loading models (2026-12-16)
 
 `MathemaSharp.Learning` and `MathemaSharp.Neural` 0.2.0-net11-preview.2: `Save` and `Load` for every trained model, `SaveParameters` and
