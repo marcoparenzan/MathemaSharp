@@ -496,7 +496,7 @@ notebooks/shared/
 refs/branding/
 ```
 
-Usage and Reference are organised by library in the root documents, without duplicating the catalogue. The `src/imports/NDSharp` snapshot remains unchanged and outside the solution.
+Usage and Reference are organised by library in the root documents, without duplicating the catalogue.
 
 ## Getting started
 

@@ -553,22 +553,7 @@ The operational TRX parser is in src/tools/Ecosystem.Validation (net10.0) with s
 
 ## Reference import from NDSharp
 
-A selective copy of **68 files** was imported from `D:\Dev\2026\repos\NDSharp` into `src/imports/NDSharp`. It is a local snapshot, not an active dependency: no imported project is added to `MathemaSharp.slnx`. The source repository was not modified. MIT licence, copyright 2026 Marco Parenzan: original text and headers kept. No source commit was recorded: do not treat the snapshot as an identified upstream release.
-
-Included: NDSharp core, core tests and fixtures, wavelets, notebooks and four numerical oracle generators; excluded: Frame, Plot, Image, notebook-running application, build output and session metadata. Some imported notebooks refer to the excluded modules: they are reference material, not notebooks guaranteed executable in MathemaSharp.
-
-| Material examined | Candidate destination | Work needed |
-|---|---|---|
-| `np.LinearAlgebra.cs`: LU and dense solvers | `MathemaSharp.LinearAlgebra` | Separate NDArray/batch conversions from the numerical kernel; compare with the existing QR |
-| `Eig.cs`: balancing, Hessenberg and complex QR | `MathemaSharp.LinearAlgebra` | Extract kernel, residual/convergence tests and defective cases; today it works in double/Complex |
-| `Fft.cs`: radix-2 and Bluestein | Numbers signals module | Separate NDArray wrapper from the transform; verify normalisation and arbitrary lengths |
-| `GeneratorDistributions.cs`, `np.Stats.cs` | Statistics/probability module | Detailed analysis still to be done; keep RNG APIs and per-axis reductions separate |
-| `NDSharp.Wavelets/Dwt.cs` and filters | Numbers signals module | Remove dependency on NDSharp exceptions; verify provenance of the filters and PyWavelets conventions |
-| Shape, stride, slicing, broadcasting, dtype | NDSharp | Do not duplicate in Numbers; keep the `NDSharp.Mathema` bridge |
-
-**Import does not mean migration:** the preserved code is not yet Numbers API, has not been made Generic Math and its tests are not run by the MathemaSharp solution. Before the extraction also verify the attributions of code and generated data, besides the repository's licence.
-
-The script `ops/import-ndsharp.proj` documents the selection and refuses to overwrite an existing snapshot. The imported files are preserved without rewrites.
+A snapshot of parts of the earlier NDSharp repository (the author's own code) was kept in `src/imports/NDSharp` as reading material. It was removed on 2026-12-17 (suite L3); it was never part of the solution.
 
 ## Type map
 
@@ -817,7 +802,7 @@ LOESS update: abscissae centred in x, margin 999/1000 obtained with integers in 
 
 ### Imported snapshot and next actions
 
-`src/imports/NDSharp` is not in the solution: FFT, eigenvalues, wavelets and other APIs of the snapshot **are not active capabilities of MathemaSharp**. Here they are not counted as converted nor certified by the 124 tests of the solution.
+The imported NDSharp snapshot was removed on 2026-12-17; its APIs were never capabilities of MathemaSharp.
 
 Simulation update: ARMA, random walk, GARCH and VAR also accept `Func<Random,T> innovationSource`; the callback receives the caller's Random, is invoked during burn-in and for each VAR component, and must return finite values. Distribution, zero mean, unit variance and independence are the caller's responsibility. The source does not introduce a new native Decimal128 RNG. Nine tests verify recurrences and number of samples on the six formats, a Decimal128 random walk with increments 1e-25, errors and equality of the defaults with the explicit legacy source. The model parameters and the overflows of the recurrences still require wider validation.
 
