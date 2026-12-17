@@ -2,7 +2,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Description>Finite-dimensional quantum mathematics on .NET 11 Complex&lt;T&gt;: kets, operators, Pauli, time evolution, density matrix, generic over float, double and Decimal32/64/128.</Description>
-    <Version>0.3.0-net11-preview.1</Version>
+    <Version>0.3.0-net11-preview.2</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../MathemaSharp.Arrays/MathemaSharp.Arrays.csproj" />

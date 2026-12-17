@@ -3,26 +3,30 @@
 //
 //   dotnet run --file ops/VerifyNet11Packages.cs
 //
-// Every run uses a new folder under D:\Dev\BuildArtifacts\net11-pack. The versions below are the ones released together.
+// Every run uses a new folder under D:\Dev\BuildArtifacts\net11-pack. It takes the newest version of each package in the feed.
 #:property TargetFramework=net11.0
 using System.Diagnostics;
 
-(string Id, string Version)[] packages =
+string[] ids =
 [
-    ("MathemaSharp.Core", "0.2.1-net11-preview.35"), ("MathemaSharp.Arrays", "0.1.0-net11-preview.1"), ("MathemaSharp.Kernels", "0.2.0-net11-preview.1"),
-    ("MathemaSharp.LinearAlgebra", "0.3.0-net11-preview.1"), ("MathemaSharp.Fluids", "0.2.0-net11-preview.1"), ("MathemaSharp.Geometry", "0.2.0-net11-preview.1"),
-    ("MathemaSharp.Learning", "0.2.0-net11-preview.1"), ("MathemaSharp.Neural", "0.2.0-net11-preview.1"), ("MathemaSharp.Quantum", "0.3.0-net11-preview.1"),
-    ("MathemaSharp.TimeSeries", "0.3.0-net11-preview.1"),
-    ("NDSharp", "2.8.1-net11-preview.4"), ("NDSharp.Frame", "2.5.1-net11-preview.2"), ("NDSharp.Image", "2.5.1-net11-preview.2"),
-    ("NDSharp.Mathema", "0.1.0-net11-preview.1"), ("NDSharp.Plot", "2.6.3-net11-preview.3"), ("NDSharp.Wavelets", "2.5.1-net11-preview.2"),
-    ("PlotSharp", "0.1.1-net11-preview.3"),
-    ("MatSharp.Interpreter", "0.1.1-net11-preview.9"), ("MatSharp.NDSharp", "0.1.1-net11-preview.6"), ("MatSharp.Plot", "0.1.1-net11-preview.4"),
-    ("MatSharp.CodeSharp", "0.1.0-net11-preview.3"),
-    ("PySharp.Interpreter", "2.6.1-net11-preview.5"), ("PySharp.Pip", "2.5.1-net11-preview.2"), ("PySharp.Numpy", "2.5.1-net11-preview.4"),
-    ("PySharp.Pandas", "2.5.1-net11-preview.2"), ("PySharp.Matplotlib", "2.5.1-net11-preview.3"), ("PySharp.Cv2", "2.5.1-net11-preview.2"),
-    ("PySharp.Pywt", "2.5.1-net11-preview.2"), ("PySharp.Psycopg2", "2.5.1-net11-preview.2"), ("PySharp.Pyodbc", "2.5.1-net11-preview.4"),
-    ("PySharp.Sqlite3", "2.5.1-net11-preview.3"), ("PySharp.Torch", "2.5.1-net11-preview.2"), ("PySharp.CodeSharp", "0.1.0-net11-preview.2"),
+    "MathemaSharp.Core", "MathemaSharp.Arrays", "MathemaSharp.Kernels", "MathemaSharp.LinearAlgebra", "MathemaSharp.Fluids", "MathemaSharp.Geometry",
+    "MathemaSharp.Learning", "MathemaSharp.Neural", "MathemaSharp.Quantum", "MathemaSharp.TimeSeries", "NDSharp", "NDSharp.Frame",
+    "NDSharp.Image", "NDSharp.Mathema", "NDSharp.Plot", "NDSharp.Wavelets", "PlotSharp", "MatSharp.Interpreter",
+    "MatSharp.NDSharp", "MatSharp.Plot", "MatSharp.CodeSharp", "PySharp.Interpreter", "PySharp.Pip", "PySharp.Numpy",
+    "PySharp.Pandas", "PySharp.Matplotlib", "PySharp.Cv2", "PySharp.Pywt", "PySharp.Psycopg2", "PySharp.Pyodbc",
+    "PySharp.Sqlite3", "PySharp.Torch", "PySharp.CodeSharp",
 ];
+
+// the newest version of each package in the local feed, so that this list never goes stale
+(string Id, string Version)[] packages = [.. ids.Select(id => (id, Latest(id)))];
+
+static string Latest(string id)
+{
+    var name = new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape(id) + @"\.(\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)\.nupkg$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    static string Order(string v) => System.Text.RegularExpressions.Regex.Replace(v.Contains('-') ? v : v + "-~", @"\d+", m => m.Value.PadLeft(6, '0'));
+    return Directory.EnumerateFiles(@"D:\Dev\NuGetLocalFeed", id + ".*.nupkg").Select(f => name.Match(Path.GetFileName(f))).Where(m => m.Success)
+        .Select(m => m.Groups[1].Value).OrderBy(Order, StringComparer.Ordinal).LastOrDefault() ?? throw new InvalidOperationException($"{id} is not in the local feed");
+}
 
 var root = Path.Combine(@"D:\Dev\BuildArtifacts\net11-pack", "consumer-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
 var project = Path.Combine(root, "app");
