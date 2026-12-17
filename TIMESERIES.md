@@ -4,17 +4,20 @@
 
 Library (NuGet package) in `src/libs/MathemaSharp.TimeSeries`. It depends only on `MathemaSharp.Core`, target net11.0, **generic over `T : IFloatingPointIeee754<T>`** (float, double, Half, Decimal32/64/128). It follows the chronology of refs/timeseries/time-series-forecasting-0-01/time-series-forecasting-0-01.jpg: *a chronology of ideas, not a ranking of models*. Each stage has an implementation, tests that verify its mathematical properties and an executed notebook.
 
-## Analysis of infographics 03–05 and new building blocks
+## Recent forecasting methods and the building blocks
 
-Visual analysis of the three original images in `refs/timeseries/`:
+None of the models below is implemented; this places the building blocks that follow. Check names and claims against the original papers.
 
-- **03 — Transformers and strong baselines:** Informer selects queries and distils the sequence; Autoformer separates components and aggregates lags; N-HiTS combines resolutions. DLinear applies two linear maps to trend and remainder (it is not STL followed by ARIMA). PatchTST uses a window of one channel as a token, iTransformer the history of one variable. So it is the axis of attention that changes, not just the window length.
-- **04 — Language and pre-training:** Time-LLM adapts inputs to a frozen LLM; LLMTime serialises numbers into text. TimeGPT, TimesFM, Moirai and Chronos learn from time series. The image distinguishes continuous patches, masked encoder and quantisation into tokens: they are not interchangeable pipelines. Zero-shot still requires local validation.
-- **05 — Efficiency and multivariate:** sparse routing (Time-MoE), direct quantiles (Chronos-Bolt), shared context (Chronos-2), simplified decoder (Moirai 2.0) and temporal/cross-variable attention (TimesFM-3). The dates and labels are those of the figure, **not verified here against primary sources**; the diagrams do not prove performance superiority.
+- **Long sequences:** several transformer variants change what is compared with what: selected queries (Informer), separated trend and
+  seasonality (Autoformer), a window of one series as a token (PatchTST), a whole variable as a token (iTransformer). Simple linear maps
+  on trend and remainder (DLinear) are a baseline they have to beat.
+- **Pre-trained models:** some adapt a language model to numbers, others are trained on many time series. Using one without local
+  training still calls for local validation.
+- **Cost and several variables:** sparse routing, direct quantile outputs and shared context across series.
 
 ### Verifiable implementation
 
-`HistoryPatches.Extract<T>(history, length, stride)` extracts copies of complete windows, without padding. It is the representation building block illustrated by PatchTST, it does **not** implement embedding, attention or training.
+`HistoryPatches.Extract<T>(history, length, stride)` extracts copies of complete windows, without padding. It is the representation building block used by PatchTST, it does **not** implement embedding, attention or training.
 
 `RollingOrigin.Evaluate<T>` redoes fit/forecast at successive origins with expanding training. Each callback receives only a copy of the past. The gap requires forecasting the intermediate steps too, which are excluded from the score. It returns MAE/RMSE per origin; with overlapping windows the scores are dependent. The callback must also estimate normalisation and hyperparameters exclusively on the training data (any selection in an inner validation).
 

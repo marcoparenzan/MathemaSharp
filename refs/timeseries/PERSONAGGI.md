@@ -4,7 +4,7 @@ Each theory card has two descriptions: the **theoretical description** and the *
 
 | Character | Who they are | How they speak |
 |---|---|---|
-| **Anguria** (Watermelon) | the mascot of the infographics (the little face with the slice of watermelon). Curious and naive: asks the questions the reader is asking | short sentences, many questions, draws with a marker on the board |
+| **Bit** | the apprentice of the team: a small round character with a notebook and a pencil behind the ear. Curious and naive: asks the questions the reader is asking | short sentences, many questions, draws with a marker on the board |
 | **Giulia** | maintenance technician of the cold-storage warehouse (scenario A). Practical, sees the plant's signals every day | concrete: "look at the curve", "the sensor lost the signal" |
 | **Tommaso** | quality manager. Sceptical by profession: always asks "how do you know?" and "compared to what?" | curt questions, "verified" stamp on the results |
 | **The narrator** | tells the history of the ideas, with dates and places, in the captions | sober tone, third person |

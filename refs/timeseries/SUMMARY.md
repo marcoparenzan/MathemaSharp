@@ -29,6 +29,7 @@
   - [A · Cold-storage warehouse](../../scenari/A-magazzino-frigorifero/README.md)
   - [D · Photovoltaic park](../../scenari/D-fotovoltaico/README.md)
 
-# Part IV · The atlas of theories
+# Part IV · Catalogue and theory
 
-- [The 91 theories of the 18 infographics](ATLANTE.md)
+- [What the library does, by theme](CATALOG.md)
+- [Theory cards](theory/README.md)

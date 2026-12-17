@@ -595,7 +595,7 @@ artifacts/                  single build and pack output (UseArtifactsOutput), e
 notebooks/                  JupyterNet C# notebooks (01–10) and PySharp (pysharp/) + shared/*.csx
 scripts/                    run-notebooks.ps1, pack.ps1
 scenari/                    industrial IoT scenarios (A cold-storage warehouse, D photovoltaic park): synthetic data, C# and PySharp notebooks
-refs/timeseries/            the book (formulas, library, atlas of the 91 theories) and the 18 starting infographics
+refs/timeseries/            the book: formulas, library, catalogue and theory cards
 src/
   Directory.Build.props     net11.0, nullable, warnings as errors; NuGet metadata for src/libs
   (global.json             SDK 11 RC2 pinned at the root)
@@ -767,7 +767,7 @@ This table describes the tests found, **it does not guarantee the whole surface 
 | DFT | float, double, Decimal64, Decimal128 | GenericFormatTests.cs; no Half/Decimal32 coverage |
 | HermitianDot | double | NumericTests.cs, including contract and difference from the bilinear |
 | VectorDot | float, double, Decimal64 fallback | GenericFormatTests.cs and SIMD tail test; not all six formats |
-| Norms/2×2 | mostly double; L2 float | TimeSeries.Tests/LinearAlgebraInfographicTests.cs |
+| Norms/2×2 | mostly double; L2 float | TimeSeries.Tests/LinearAlgebraTests.cs |
 | LU: solve, determinant, inverse, pivoting | Half, float, double, Decimal32, Decimal64, Decimal128 | TimeSeries.Tests/GenericLuTests.cs, one small problem per type |
 | Matrix products | int, decimal and LU formats | GenericLuTests.cs; not universal coverage of the overloads |
 | LeastSquares, SES↔ARIMA, Levinson, HoltWinters, STL, Kalman gain, chi-square | float, double, Decimal64, Decimal128 | TimeSeries.Tests/GenericFormatTests.cs |

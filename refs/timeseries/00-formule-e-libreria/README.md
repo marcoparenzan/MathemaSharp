@@ -2,7 +2,7 @@
 
 > For every algorithm of the library: **the formula in theory**, **how it is written in the code**, **which test verifies it** and **what can go wrong**. The formulas use KaTeX notation (`$…$`), which VS Code and GitHub render.
 
-Part I follows the chronology of the first infographic ([time-series-forecasting-0-01](../time-series-forecasting-0-01/)): *a chronology of ideas, not a ranking of models*. Each chapter is a stage, but they are written to be read separately too.
+Part I starts from the classical techniques, roughly in the order in which they appeared. Each chapter can be read on its own.
 
 | Ch. | Stage | Contents | Code |
 |---|---|---|---|

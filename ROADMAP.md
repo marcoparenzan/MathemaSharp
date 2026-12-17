@@ -813,7 +813,7 @@ State updated after the migration: all the active projects of the six repositori
 - [ ] Migrate duplicated charts to PlotSharp only after functional verification, keeping the mathematics kernels independent of the renderer.
 - [ ] Recheck scripts and configurations of all the repositories for old paths and local outputs; centralised build output does not automatically cover external tools, publish, custom reports and caches.
 - [ ] Portal: MàthemaSharp logo, compiled CSS, formulas, responsive, accessibility and print verified in the browser.
-- [ ] Sources of the infographics and boundary between implemented APIs and purely conceptual models.
+- [ ] Sources of the methods and boundary between implemented APIs and purely conceptual models.
 
 ### Performance — explicitly after
 

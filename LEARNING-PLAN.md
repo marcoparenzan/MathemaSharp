@@ -1,6 +1,6 @@
 # Machine learning in MathemaSharp — plan
 
-Starting point: an infographic of nine AI algorithms (third-party material, not included). Approved on 2026-12-12.
+Starting point: a list of nine AI algorithms. Approved on 2026-12-12.
 
 ## Goal and limits
 

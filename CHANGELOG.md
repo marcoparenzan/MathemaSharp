@@ -27,6 +27,10 @@ Reconstructed log of the work documented in MathemaSharp and in the linked repos
 
 The green complete gate is documented in `D:\Dev\BuildArtifacts\ecosystem-validation\20261027-223603`. It must not be presented as a verification of the working tree following the preparation of the second notebook.
 
+## Third-party material out of the documents (2026-12-17)
+
+- The time-series book and `LINEAR-ALGEBRA.md` no longer follow or quote third-party infographics: the cards are grouped by family under `refs/timeseries/theory/`, the atlas is replaced by `CATALOG.md` (what the library does), the guide is organised by library type, and the story character taken from those images is replaced by an original one. Earlier versions remain in the git history.
+
 ## Generic FFT on arrays (2026-12-17)
 
 - `MathemaSharp.Arrays` 0.1.0-net11-preview.2: `ArrayFourier` (`Fft`, `Ifft`, `Rfft`, `Irfft` along an axis, with cropping, padding and norms) on `NDArray<T>` and `NDArray<Complex<T>>` for any IEEE type, decimal formats included. The transform itself is the existing `Kernels.Fourier`.
@@ -378,18 +382,18 @@ Each intervention is accompanied by documented multi-format tests/edge cases. A 
 
 The Numbers → MathemaSharp renaming is a breaking change. The renamed graphic logo kept the previous brand (MàthemaNet); it was replaced on 2026-10-30 by the ScienceSharp logo set.
 
-## 16. Mathematical documentation, infographics and portal
+## 16. Mathematical documentation and portal
 
 **Documented/implemented**
-- Analysis of the TimeSeries infographics: patches, decompositions, temporal/cross-variable attention and foundation models, distinguishing concepts from implemented APIs.
+- Analysis of time-series methods: patches, decompositions, temporal/cross-variable attention and foundation models, distinguishing concepts from implemented APIs.
 - HistoryPatches.Extract<T> and RollingOrigin.Evaluate<T> backtest, with isolation of the past and optional gap.
-- Linear algebra for AI infographic integrated into LINEAR-ALGEBRA.md; norms, determinant and 2×2 inverse added before the extraction of the library.
+- Linear algebra for AI documented in LINEAR-ALGEBRA.md; norms, determinant and 2×2 inverse added before the extraction of the library.
 - Blazor Docs portal with Server interactivity, Markdown, search, images/internal links and path protection.
 - CSS for typography, code, images, print and tables with alternating rows, bold headers and padding.
 - Table of contents of the headings and browser JavaScript functions.
 
 **Not declared as completed**
-- Complete Transformers/foundation models, general eigenvalues/SVD or accuracy of the models deduced from the infographics.
+- Complete Transformers/foundation models, general eigenvalues/SVD or accuracy of the models.
 - Chronological sources of the images not all verified against primary sources.
 - Tailwind compiled for production, formula rendering, accessibility audit and complete visual verification of the site.
 

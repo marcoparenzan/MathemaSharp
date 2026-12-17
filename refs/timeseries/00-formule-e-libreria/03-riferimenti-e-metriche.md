@@ -47,6 +47,6 @@ return Mae(actual, forecast) / scale;
 
 Verification: `MaseOfNaiveOnRandomWalkIsNearOne`: on $[1,2,4,7]$ the scale is $(1+2+3)/3=2$; with error $|9-7|=2$ the MASE is exactly 1.
 
-> **What comparison a MASE honestly makes.** The denominator is computed on the training set: it compares the model with a naive *trained on the same data*, but the error in the numerator is out of sample. It is a scale, not a significance test: to say whether one model really beats another, see the validation methods (Diebold-Mariano, Clark-West, Model Confidence Set…) in the infographics on *forecast validation*.
+> **What comparison a MASE honestly makes.** The denominator is computed on the training set: it compares the model with a naive *trained on the same data*, but the error in the numerator is out of sample. It is a scale, not a significance test: to say whether one model really beats another, see the validation methods (Diebold-Mariano, Clark-West, Model Confidence Set…) in the literature on forecast validation.
 
 ← [2 · Basic statistics](02-statistica-di-base.md) · [Index](README.md) · [4 · AR and ARIMA →](04-ar-arima.md)
