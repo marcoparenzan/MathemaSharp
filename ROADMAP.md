@@ -1066,3 +1066,16 @@ All the phases of [LEARNING-PLAN.md](LEARNING-PLAN.md) are done at teaching size
 ## 2026-12-16 — saving and loading models
 
 - [x] Done for every model of `Learning` and `Neural` (0.2.0-net11-preview.2).
+
+## Electronics course: what it needs here (2026-12-20, planned)
+
+Plan and order: [Courses/Electronics/PLAN.md](../Courses/Electronics/PLAN.md). Each item is due just before the lesson in brackets.
+
+- [x] Complex LU, solve, determinant, QR, least squares and singular values, generic over `Complex<T>` (`ComplexLinearAlgebra`, 0.3.0-net11-preview.3) [16]: 2026-12-20.
+- [ ] Generalized eigenvalues [35].
+- [ ] ODE solvers with step control [14]; quadrature [20]; scalar root finding [37].
+- [ ] Circuits (new library, name to confirm): netlist and modified nodal analysis, DC [8], transient [15], AC [19], nonlinear with Newton [38], BJT, JFET and MOSFET models [51].
+- [ ] Control (new library, name to confirm): transfer functions [28], partial fractions and time responses [30], frequency response [31], margins [72], filter prototypes [85], root locus [99], state space [104], discretisation [106], discrete frequency response [107].
+- [ ] Power electronics: ideal switches with events in Circuits [124], PWM [129], Clarke and Park transforms [132].
+- [ ] Photovoltaics (library, name to confirm): solar position, single-diode cell and module [134-136].
+- [ ] Audio and spectrum: WAV files [109], window functions [111], short-time transform [112], FIR design and second-order sections [115].

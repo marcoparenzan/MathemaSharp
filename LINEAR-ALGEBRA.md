@@ -50,6 +50,21 @@ var x = lu.Solve(new double[] {7,3,5});   // [1,2,3]
 var det = lu.Determinant();               // -4
 ```
 
+## Complex matrices
+
+`ComplexLinearAlgebra` has LU, solve, determinant, QR, least squares and the reduced singular value decomposition for `Complex<T>`, on flat
+arrays by rows. Pivots and signs follow LAPACK. This is what circuits in alternating current need.
+
+```csharp
+using System.Numerics;
+using MathemaSharp.LinearAlgebra;
+Complex<double> i = new(0, 1), one = new(1, 0), zero = new(0, 0);
+Complex<double>[] a = [one, i, i, one + one], b = [one, zero];
+var pivots = new int[2];
+bool singular = ComplexLinearAlgebra.Lu<double>(a, 2, pivots);       // a now holds L and U
+ComplexLinearAlgebra.LuSolve<double>(a, 2, pivots, b, columns: 1);   // b now holds x = [2/3, -i/3]
+```
+
 ## Eigenvalues and singular values
 
 - `DenseLinearAlgebra.SymmetricEigen` for real symmetric matrices, such as a covariance matrix.

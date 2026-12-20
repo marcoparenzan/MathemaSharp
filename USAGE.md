@@ -9,7 +9,7 @@ dotnet add package MathemaSharp.Arrays --version 0.1.0-net11-preview.1
 ```
 
 The other libraries released with it: `Kernels`, `Fluids`, `Geometry`, `Learning` and `Neural` 0.2.0-net11-preview.2;
-`LinearAlgebra`, `Quantum` and `TimeSeries` 0.3.0-net11-preview.1.
+`LinearAlgebra` 0.3.0-net11-preview.3, `Quantum` and `TimeSeries` 0.3.0-net11-preview.1.
 
 ```csharp
 using MathemaSharp.Arrays;

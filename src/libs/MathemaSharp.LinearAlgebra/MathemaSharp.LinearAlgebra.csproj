@@ -4,8 +4,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Description>Generic real linear algebra on MathemaSharp.Arrays: LU, QR least squares, norms, decompositions, eigenvalues, Poisson on a grid.</Description>
-    <Version>0.3.0-net11-preview.2</Version>
+    <Description>Generic linear algebra on MathemaSharp.Arrays, real and complex: LU, QR least squares, norms, decompositions, eigenvalues, Poisson on a grid.</Description>
+    <Version>0.3.0-net11-preview.3</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../MathemaSharp.Arrays/MathemaSharp.Arrays.csproj" />
