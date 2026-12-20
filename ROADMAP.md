@@ -1069,13 +1069,13 @@ All the phases of [LEARNING-PLAN.md](LEARNING-PLAN.md) are done at teaching size
 
 ## Electronics course: what it needs here (2026-12-20, planned)
 
-Plan and order: [Courses/Electronics/PLAN.md](../Courses/Electronics/PLAN.md). Each item is due just before the lesson in brackets.
+Plan and order: [Courses/Electronics/PLAN.md](../Courses/Electronics/PLAN.md). Each item is due just before the chapter in brackets (part.chapter).
 
-- [x] Complex LU, solve, determinant, QR, least squares and singular values, generic over `Complex<T>` (`ComplexLinearAlgebra`, 0.3.0-net11-preview.3) [16]: 2026-12-20.
-- [ ] Generalized eigenvalues [35].
-- [ ] ODE solvers with step control [14]; quadrature [20]; scalar root finding [37].
-- [ ] Circuits (new library, name to confirm): netlist and modified nodal analysis, DC [8], transient [15], AC [19], nonlinear with Newton [38], BJT, JFET and MOSFET models [51].
-- [ ] Control (new library, name to confirm): transfer functions [28], partial fractions and time responses [30], frequency response [31], margins [72], filter prototypes [85], root locus [99], state space [104], discretisation [106], discrete frequency response [107].
-- [ ] Power electronics: ideal switches with events in Circuits [124], PWM [129], Clarke and Park transforms [132].
-- [ ] Photovoltaics (library, name to confirm): solar position, single-diode cell and module [134-136].
-- [ ] Audio and spectrum: WAV files [109], window functions [111], short-time transform [112], FIR design and second-order sections [115].
+- [x] Complex LU, solve, determinant, QR, least squares and singular values, generic over `Complex<T>` (`ComplexLinearAlgebra`, 0.3.0-net11-preview.3) [3.1]: 2026-12-20.
+- [ ] Generalized eigenvalues [4.10].
+- [ ] ODE solvers with step control [2.6]; quadrature [3.5]; scalar root finding [5.2].
+- [ ] Circuits (new library, name to confirm): netlist and modified nodal analysis, DC [1.8], transient [2.7], AC [3.4], nonlinear with Newton [5.3], BJT, JFET and MOSFET models [6.9].
+- [ ] Control (new library, name to confirm): transfer functions [4.3], partial fractions and time responses [4.5], frequency response [4.6], margins [9.5], filter prototypes [11.2], root locus [13.4], state space [13.9], discretisation [13.11], discrete frequency response [13.12].
+- [ ] Power electronics: ideal switches with events in Circuits [15.7], PWM [15.12], Clarke and Park transforms [15.15].
+- [ ] Photovoltaics (library, name to confirm): solar position, single-diode cell and module [16.1-16.3].
+- [ ] Audio and spectrum: WAV files [14.1], window functions [14.3], short-time transform [14.4], FIR design and second-order sections [14.7].
