@@ -1,0 +1,172 @@
+// Copyright (c) 2026 Marco Parenzan
+// Licensed under the MIT License. See the LICENSE file in the project root.
+namespace MathemaSharp.Circuits;
+
+/// <summary>Voltage, current and absorbed power of one part, with the passive sign convention.</summary>
+public readonly record struct PartState(double Voltage, double Current)
+{
+    public double Power => Voltage * Current;
+}
+
+/// <summary>The DC operating point.</summary>
+public sealed record DcSolution(IReadOnlyDictionary<string, double> NodeVoltages, IReadOnlyDictionary<string, PartState> Parts);
+
+/// <summary>How a capacitor or an inductor is replaced at each time step.</summary>
+public enum Integration { Trapezoidal, BackwardEuler }
+
+/// <summary>Node voltages and part states at the times <c>k·step</c>.</summary>
+public sealed record TransientSolution(double[] Time, IReadOnlyDictionary<string, double[]> NodeVoltages,
+    IReadOnlyDictionary<string, double[]> Voltages, IReadOnlyDictionary<string, double[]> Currents);
+
+public static class CircuitAnalysis
+{
+    /// <summary>The DC operating point: capacitors are open, inductors are wires, sources have their DC value.</summary>
+    /// <exception cref="CircuitException">The circuit has no unique solution.</exception>
+    public static DcSolution Dc(Netlist netlist)
+    {
+        ArgumentNullException.ThrowIfNull(netlist);
+        var mna = new Mna(netlist);
+        var right = new double[mna.Size];
+        foreach (var part in netlist.Parts)
+        {
+            if (part.Kind == PartKind.VoltageSource) right[mna.CurrentRow(part.Name)] = part.Source.Dc;
+            else if (part.Kind == PartKind.CurrentSource) Inject(right, mna, part, part.Source.Dc);
+        }
+        var u = new Mna.Factored(mna.Matrix(0, false), mna.Size).Solve(right);
+        var states = netlist.Parts.ToDictionary(p => p.Name, p => new PartState(mna.Voltage(u, p), p.Kind switch
+        {
+            PartKind.Resistor => mna.Voltage(u, p) / p.Value,
+            PartKind.Capacitor => 0,
+            PartKind.CurrentSource => p.Source.Dc,
+            PartKind.Vccs => p.Value * (Mna.At(u, mna.Row(p.Control[0])) - Mna.At(u, mna.Row(p.Control[1]))),
+            PartKind.Cccs => p.Value * u[mna.CurrentRow(p.Control[0])],
+            _ => u[mna.CurrentRow(p.Name)],
+        }));
+        return new(mna.Nodes.ToDictionary(n => n, n => u[mna.Row(n)]), states);
+    }
+
+    /// <summary>
+    /// The response in time with a constant step. The state at time zero is given by the <c>ic=</c> values: a capacitor without one starts at
+    /// 0 V, an inductor at 0 A. A source that jumps at time zero should use <c>step(before,after,0)</c>.
+    /// </summary>
+    public static TransientSolution Transient(Netlist netlist, double step, double end, Integration method = Integration.Trapezoidal)
+    {
+        ArgumentNullException.ThrowIfNull(netlist);
+        if (!(step > 0) || !(end > 0) || !double.IsFinite(end)) throw new ArgumentException("Step and end time must be positive.");
+        double count = Math.Round(end / step);
+        if (count is < 1 or > 2_000_000) throw new ArgumentException("The number of steps must be between 1 and 2 000 000.");
+        int steps = (int)count;
+        var mna = new Mna(netlist);
+        var parts = netlist.Parts;
+        var voltage = parts.ToDictionary(p => p.Name, _ => new double[steps + 1]);
+        var current = parts.ToDictionary(p => p.Name, _ => new double[steps + 1]);
+        var node = mna.Nodes.ToDictionary(n => n, _ => new double[steps + 1]);
+        var time = new double[steps + 1];
+
+        Initial(mna, netlist, step * 1e-6, voltage, current, node);
+
+        bool trapezoidal = method == Integration.Trapezoidal;
+        var system = new Mna.Factored(mna.Matrix(step, trapezoidal), mna.Size);
+        double order = trapezoidal ? 2 : 1;
+        for (int k = 1; k <= steps; k++)
+        {
+            double t = time[k] = k * step;
+            var right = new double[mna.Size];
+            foreach (var p in parts)
+            {
+                switch (p.Kind)
+                {
+                    case PartKind.VoltageSource: right[mna.CurrentRow(p.Name)] = p.Source.At(t); break;
+                    case PartKind.CurrentSource: Inject(right, mna, p, p.Source.At(t)); break;
+                    case PartKind.Capacitor:
+                    {
+                        // i = G v - history
+                        double g = order * p.Value / step;
+                        double history = g * voltage[p.Name][k - 1] + (trapezoidal ? current[p.Name][k - 1] : 0);
+                        Inject(right, mna, p, -history);
+                        break;
+                    }
+                    case PartKind.Inductor:
+                    {
+                        double r = order * p.Value / step;
+                        right[mna.CurrentRow(p.Name)] = -r * current[p.Name][k - 1] - (trapezoidal ? voltage[p.Name][k - 1] : 0);
+                        break;
+                    }
+                }
+            }
+            var u = system.Solve(right);
+            foreach (var n in mna.Nodes) node[n][k] = u[mna.Row(n)];
+            foreach (var p in parts)
+            {
+                double v = mna.Voltage(u, p);
+                current[p.Name][k] = p.Kind == PartKind.Capacitor
+                    ? order * p.Value / step * (v - voltage[p.Name][k - 1]) - (trapezoidal ? current[p.Name][k - 1] : 0)
+                    : Current(mna, u, p, t);
+                voltage[p.Name][k] = v;
+            }
+        }
+        return new(time, node, voltage, current);
+    }
+
+    /// <summary>
+    /// The state just after time zero, from one backward Euler step a million times shorter than the steps of the analysis: capacitors keep
+    /// their voltage and inductors their current, and everything else follows. This also works where a DC circuit would not, as with two
+    /// capacitors in parallel. A capacitor whose voltage must jump at once (one directly across a source that jumps) starts at the new
+    /// voltage with no current; the same for the current of an inductor.
+    /// </summary>
+    private static void Initial(Mna mna, Netlist netlist, double h, Dictionary<string, double[]> voltage, Dictionary<string, double[]> current,
+        Dictionary<string, double[]> node)
+    {
+        double[] Small(double step)
+        {
+            var right = new double[mna.Size];
+            foreach (var p in netlist.Parts)
+            {
+                double start = p.Initial ?? 0;
+                switch (p.Kind)
+                {
+                    case PartKind.VoltageSource: right[mna.CurrentRow(p.Name)] = p.Source.At(h); break;
+                    case PartKind.CurrentSource: Inject(right, mna, p, p.Source.At(h)); break;
+                    case PartKind.Capacitor: Inject(right, mna, p, -p.Value / step * start); break;
+                    case PartKind.Inductor: right[mna.CurrentRow(p.Name)] = -p.Value / step * start; break;
+                }
+            }
+            return new Mna.Factored(mna.Matrix(step, false), mna.Size).Solve(right);
+        }
+
+        // two sizes of the small step, extrapolated to zero size
+        var full = Small(h);
+        var half = Small(h / 2);
+        var u = half.Select((x, k) => 2 * x - full[k]).ToArray();
+        foreach (var n in mna.Nodes) node[n][0] = u[mna.Row(n)];
+        foreach (var p in netlist.Parts)
+        {
+            double v = mna.Voltage(u, p), i = Current(mna, u, p, h), start = p.Initial ?? 0;
+            if (p.Kind == PartKind.Capacitor) i = 2 * p.Value / (h / 2) * (mna.Voltage(half, p) - start) - p.Value / h * (mna.Voltage(full, p) - start);
+            // no jump: the value that cannot change is reported exactly
+            if (p.Kind == PartKind.Capacitor)
+                (v, i) = Math.Abs(v - start) > 1e-3 * Math.Max(1, Math.Abs(start)) ? (v, 0) : (start, i);
+            if (p.Kind == PartKind.Inductor)
+                (v, i) = Math.Abs(i - start) > 1e-3 * Math.Max(1, Math.Abs(start)) ? (0, i) : (v, start);
+            (voltage[p.Name][0], current[p.Name][0]) = (v, i);
+        }
+    }
+
+    /// <summary>The current of the parts that are not capacitors.</summary>
+    private static double Current(Mna mna, double[] u, Part p, double time) => p.Kind switch
+    {
+        PartKind.Resistor => mna.Voltage(u, p) / p.Value,
+        PartKind.Capacitor => 0,
+        PartKind.CurrentSource => p.Source.At(time),
+        PartKind.Vccs => p.Value * (Mna.At(u, mna.Row(p.Control[0])) - Mna.At(u, mna.Row(p.Control[1]))),
+        PartKind.Cccs => p.Value * u[mna.CurrentRow(p.Control[0])],
+        _ => u[mna.CurrentRow(p.Name)],
+    };
+
+    private static void Inject(double[] right, Mna mna, Part part, double current)
+    {
+        int a = mna.Row(part.A), b = mna.Row(part.B);
+        if (a >= 0) right[a] -= current;
+        if (b >= 0) right[b] += current;
+    }
+}
