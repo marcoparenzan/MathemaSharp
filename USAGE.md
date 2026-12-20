@@ -1226,8 +1226,8 @@ var nearest = index.Search([0.9f, 0.1f, 0], 1);
 
 ## Circuits
 
-Package `MathemaSharp.Circuits` (0.1.0-net11-preview.2 in the local feed). A netlist has one part per line: name, two nodes, the control if any,
-value. The first letter is the kind (`R C L V I E G F H`), node `0` is the ground.
+Package `MathemaSharp.Circuits` (0.1.0-net11-preview.3 in the local feed). A netlist has one part per line: name, two nodes, the control if any,
+value. The first letter is the kind (`R C L V I E G F H D Q M J`), node `0` is the ground.
 
 ```csharp
 using MathemaSharp.Circuits;
@@ -1237,4 +1237,16 @@ Console.WriteLine(run.NodeVoltages["out"][^1]);
 ```
 
 Sources take a number, `ac(amplitude,degrees)`, `sin(offset,amplitude,hertz)`, `step(before,after,time)` or
-`pulse(low,high,delay,width,period)`; write them without spaces. Only linear parts: no diodes or transistors yet.
+`pulse(low,high,delay,width,period)`; write them without spaces. 
+Nonlinear parts (solved with Newton's method, in DC, transient and AC):
+
+| Line | Nodes | Parameters |
+|---|---|---|
+| `D1 a k` | anode, cathode | `is= n= bv= ibv= t=` |
+| `Q1 c b e npn` (or `pnp`) | collector, base, emitter | `is= bf= br= va= t=` |
+| `M1 d g s nmos` (or `pmos`) | drain, gate, source | `k= vt= lambda=` |
+| `J1 d g s njf` (or `pjf`) | drain, gate, source | `idss= vp= lambda=` |
+
+The current reported for them is the one entering the first node. An AC analysis of a circuit with nonlinear parts is a small-signal one: it is
+linearised at the DC operating point, and only `ac()` and `sin()` sources drive it. There are no junction capacitances, and the gate junction of
+a JFET does not conduct.

@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Description>Circuit simulation on MathemaSharp.LinearAlgebra: netlist, modified nodal analysis, DC operating point, AC and transient analysis of linear circuits.</Description>
-    <Version>0.1.0-net11-preview.2</Version>
+    <Version>0.1.0-net11-preview.3</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../MathemaSharp.LinearAlgebra/MathemaSharp.LinearAlgebra.csproj" />

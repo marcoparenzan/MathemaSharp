@@ -29,11 +29,13 @@ internal sealed class Mna
     {
         yield return part.A;
         yield return part.B;
-        if (part.Kind is PartKind.Vcvs or PartKind.Vccs)
+        if (part.Kind is PartKind.Vcvs or PartKind.Vccs || part.IsNonlinear)
             foreach (var node in part.Control) yield return node;
     }
 
     public int Size { get; }
+    public IReadOnlyList<Device> Devices => devices ??= [.. netlist.Parts.Where(p => p.IsNonlinear).Select(p => Device.For(p, this))];
+    private IReadOnlyList<Device>? devices;
     public IEnumerable<string> Nodes => nodes.Keys;
     public int Row(string node) => node == Netlist.Ground ? -1 : nodes[node];
     public int CurrentRow(string name) => currents[name];

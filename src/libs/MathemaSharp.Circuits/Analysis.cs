@@ -43,10 +43,17 @@ public static class CircuitAnalysis
         var voltage = parts.ToDictionary(p => p.Name, _ => new Complex[count]);
         var current = parts.ToDictionary(p => p.Name, _ => new Complex[count]);
         var real = mna.Matrix(0, false, inductorsAndCapacitors: false);
-
-        static Complex Source(Part p) => p.Source switch
+        bool small = mna.Devices.Count > 0;
+        if (small)
         {
-            Waveform.Constant c => c.Value,
+            // small signals: each nonlinear part is replaced by its derivatives at the DC operating point
+            var operating = OperatingPoint(mna, netlist);
+            foreach (var d in mna.Devices) Newton.Stamp(real, null, n, d, d.Read(operating));
+        }
+
+        Complex Source(Part p) => p.Source switch
+        {
+            Waveform.Constant c => small ? 0 : c.Value,     // with nonlinear parts a constant source is a bias
             Waveform.Phasor a => Complex.FromPolarCoordinates(a.Amplitude, a.Degrees * Math.PI / 180),
             Waveform.Sine s => s.Amplitude,
             _ => throw new ArgumentException($"{p.Name}: an AC analysis needs a number, ac() or sin()."),
@@ -99,7 +106,7 @@ public static class CircuitAnalysis
             {
                 var v = At(mna.Row(p.A)) - At(mna.Row(p.B));
                 voltage[p.Name][f] = v;
-                current[p.Name][f] = p.Kind switch
+                current[p.Name][f] = p.IsNonlinear ? Complex.Zero : p.Kind switch
                 {
                     PartKind.Resistor => v / p.Value,
                     PartKind.Capacitor => v * new Complex(0, w * p.Value),
@@ -113,23 +120,32 @@ public static class CircuitAnalysis
         return new([.. frequencies], node, voltage, current);
     }
 
-    /// <summary>The DC operating point: capacitors are open, inductors are wires, sources have their DC value.</summary>
-    /// <exception cref="CircuitException">The circuit has no unique solution.</exception>
-    public static DcSolution Dc(Netlist netlist)
+    private static double[] OperatingPoint(Mna mna, Netlist netlist)
     {
-        ArgumentNullException.ThrowIfNull(netlist);
-        var mna = new Mna(netlist);
         var right = new double[mna.Size];
         foreach (var part in netlist.Parts)
         {
             if (part.Kind == PartKind.VoltageSource) right[mna.CurrentRow(part.Name)] = part.Source.Dc;
             else if (part.Kind == PartKind.CurrentSource) Inject(right, mna, part, part.Source.Dc);
         }
-        var u = new Mna.Factored(mna.Matrix(0, false), mna.Size).Solve(right);
+        var matrix = mna.Matrix(0, false);
+        return mna.Devices.Count == 0
+            ? new Mna.Factored(matrix, mna.Size).Solve(right)
+            : Newton.Robust(matrix, right, mna.Size, mna.Devices, new double[mna.Size]);
+    }
+
+    /// <summary>The DC operating point: capacitors are open, inductors are wires, sources have their DC value.</summary>
+    /// <exception cref="CircuitException">The circuit has no unique solution.</exception>
+    public static DcSolution Dc(Netlist netlist)
+    {
+        ArgumentNullException.ThrowIfNull(netlist);
+        var mna = new Mna(netlist);
+        var u = OperatingPoint(mna, netlist);
         var states = netlist.Parts.ToDictionary(p => p.Name, p => new PartState(mna.Voltage(u, p), p.Kind switch
         {
             PartKind.Resistor => mna.Voltage(u, p) / p.Value,
             PartKind.Capacitor => 0,
+            PartKind.Diode or PartKind.Bipolar or PartKind.Mosfet or PartKind.Jfet => DeviceCurrent(mna, u, p),
             PartKind.CurrentSource => p.Source.Dc,
             PartKind.Vccs => p.Value * (Mna.At(u, mna.Row(p.Control[0])) - Mna.At(u, mna.Row(p.Control[1]))),
             PartKind.Cccs => p.Value * u[mna.CurrentRow(p.Control[0])],
@@ -159,7 +175,10 @@ public static class CircuitAnalysis
         Initial(mna, netlist, step * 1e-6, voltage, current, node);
 
         bool trapezoidal = method == Integration.Trapezoidal;
-        var system = new Mna.Factored(mna.Matrix(step, trapezoidal), mna.Size);
+        var matrix = mna.Matrix(step, trapezoidal);
+        var system = mna.Devices.Count == 0 ? new Mna.Factored(matrix, mna.Size) : null;
+        var last = new double[mna.Size];
+        foreach (var n in mna.Nodes) last[mna.Row(n)] = node[n][0];
         double order = trapezoidal ? 2 : 1;
         for (int k = 1; k <= steps; k++)
         {
@@ -187,7 +206,8 @@ public static class CircuitAnalysis
                     }
                 }
             }
-            var u = system.Solve(right);
+            var u = system?.Solve(right) ?? Newton.Robust(matrix, right, mna.Size, mna.Devices, last);
+            last = u;
             foreach (var n in mna.Nodes) node[n][k] = u[mna.Row(n)];
             foreach (var p in parts)
             {
@@ -224,7 +244,10 @@ public static class CircuitAnalysis
                     case PartKind.Inductor: right[mna.CurrentRow(p.Name)] = -p.Value / step * start; break;
                 }
             }
-            return new Mna.Factored(mna.Matrix(step, false), mna.Size).Solve(right);
+            var matrix = mna.Matrix(step, false);
+            return mna.Devices.Count == 0
+                ? new Mna.Factored(matrix, mna.Size).Solve(right)
+                : Newton.Robust(matrix, right, mna.Size, mna.Devices, new double[mna.Size]);
         }
 
         // two sizes of the small step, extrapolated to zero size
@@ -246,7 +269,7 @@ public static class CircuitAnalysis
     }
 
     /// <summary>The current of the parts that are not capacitors.</summary>
-    private static double Current(Mna mna, double[] u, Part p, double time) => p.Kind switch
+    private static double Current(Mna mna, double[] u, Part p, double time) => p.IsNonlinear ? DeviceCurrent(mna, u, p) : p.Kind switch
     {
         PartKind.Resistor => mna.Voltage(u, p) / p.Value,
         PartKind.Capacitor => 0,
@@ -255,6 +278,13 @@ public static class CircuitAnalysis
         PartKind.Cccs => p.Value * u[mna.CurrentRow(p.Control[0])],
         _ => u[mna.CurrentRow(p.Name)],
     };
+
+    /// <summary>The current entering the first terminal: anode, collector or drain.</summary>
+    private static double DeviceCurrent(Mna mna, double[] u, Part p)
+    {
+        var device = mna.Devices.First(d => d.Part.Name == p.Name);
+        return device.Evaluate(device.Read(u)).Current[0];
+    }
 
     private static void Inject(double[] right, Mna mna, Part part, double current)
     {

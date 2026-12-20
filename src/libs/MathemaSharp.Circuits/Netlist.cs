@@ -5,7 +5,7 @@ using System.Globalization;
 namespace MathemaSharp.Circuits;
 
 /// <summary>The kinds of part, named by the first letter of a netlist line as in SPICE.</summary>
-public enum PartKind { Resistor, Capacitor, Inductor, VoltageSource, CurrentSource, Vcvs, Vccs, Cccs, Ccvs }
+public enum PartKind { Resistor, Capacitor, Inductor, VoltageSource, CurrentSource, Vcvs, Vccs, Cccs, Ccvs, Diode, Bipolar, Mosfet, Jfet }
 
 /// <summary>The value of an independent source over time.</summary>
 public abstract record Waveform
@@ -65,6 +65,14 @@ public sealed record Part(PartKind Kind, string Name, string A, string B, IReadO
 {
     /// <summary>The resistance, capacitance, inductance or gain.</summary>
     public double Value => Source.Dc;
+
+    /// <summary>For Q, M and J: <c>npn</c> or <c>pnp</c>, <c>nmos</c> or <c>pmos</c>, <c>njf</c> or <c>pjf</c>.</summary>
+    public string? Model { get; init; }
+
+    /// <summary>The <c>name=value</c> parameters of a nonlinear part.</summary>
+    public IReadOnlyDictionary<string, double> Parameters { get; init; } = new Dictionary<string, double>();
+
+    public bool IsNonlinear => Kind is PartKind.Diode or PartKind.Bipolar or PartKind.Mosfet or PartKind.Jfet;
 }
 
 /// <summary>A circuit as a list of parts. Node <c>0</c> is the ground.</summary>
@@ -77,7 +85,10 @@ public sealed class Netlist
     public IReadOnlyList<Part> Parts { get; }
 
     /// <summary>One part per line: name, two nodes, the control if any, the value. Lines that are empty or start with <c>*</c>, <c>#</c> or <c>%</c>
-    /// are skipped. Values take the endings <c>meg k m u n p</c>.</summary>
+    /// are skipped. Values take the endings <c>meg k m u n p</c>.
+    /// Nonlinear parts: <c>D1 anode cathode [is= n= bv= ibv= t=]</c>, <c>Q1 collector base emitter [npn|pnp] [is= bf= br= va= t=]</c>,
+    /// <c>M1 drain gate source [nmos|pmos] [k= vt= lambda=]</c>, <c>J1 drain gate source [njf|pjf] [idss= vp= lambda=]</c>. For the p types the
+    /// values of <c>vt</c> and <c>vp</c> are written as for the n types.</summary>
     public static Netlist Parse(string text) => Parse(text.Split('\n'));
 
     public static Netlist Parse(IEnumerable<string> lines)
@@ -109,11 +120,12 @@ public sealed class Netlist
 
     private static Part ParsePart(List<string> words)
     {
+        if (char.ToUpperInvariant(words[0][0]) is 'D' or 'Q' or 'M' or 'J') return ParseDevice(words);
         var kind = char.ToUpperInvariant(words[0][0]) switch
         {
             'R' => PartKind.Resistor, 'C' => PartKind.Capacitor, 'L' => PartKind.Inductor, 'V' => PartKind.VoltageSource,
             'I' => PartKind.CurrentSource, 'E' => PartKind.Vcvs, 'G' => PartKind.Vccs, 'F' => PartKind.Cccs, 'H' => PartKind.Ccvs,
-            _ => throw new FormatException("unknown kind of part, use R C L V I E G F H"),
+            _ => throw new FormatException("unknown kind of part, use R C L V I E G F H D Q M J"),
         };
         double? initial = null;
         if (words.Count > 0 && words[^1].StartsWith("ic=", StringComparison.OrdinalIgnoreCase))
@@ -130,6 +142,41 @@ public sealed class Netlist
         if (kind is PartKind.Resistor or PartKind.Capacitor or PartKind.Inductor && !(source.Dc > 0))
             throw new FormatException("the value must be positive");
         return new(kind, words[0], words[1], words[2], words.GetRange(3, controls), source, initial);
+    }
+
+    private static Part ParseDevice(List<string> words)
+    {
+        var (kind, nodes, models, known) = char.ToUpperInvariant(words[0][0]) switch
+        {
+            'D' => (PartKind.Diode, 2, Array.Empty<string>(), new[] { "is", "n", "bv", "ibv", "t" }),
+            'Q' => (PartKind.Bipolar, 3, new[] { "npn", "pnp" }, new[] { "is", "bf", "br", "va", "t" }),
+            'M' => (PartKind.Mosfet, 3, new[] { "nmos", "pmos" }, new[] { "k", "vt", "lambda" }),
+            _ => (PartKind.Jfet, 3, new[] { "njf", "pjf" }, new[] { "idss", "vp", "lambda" }),
+        };
+        if (words.Count < 1 + nodes || words.Take(1 + nodes).Any(w => w.Contains('=')))
+            throw new FormatException($"expected name and {nodes} nodes");
+        string? model = models.FirstOrDefault();
+        var parameters = new Dictionary<string, double>(StringComparer.Ordinal);
+        foreach (var word in words.Skip(1 + nodes))
+        {
+            int equals = word.IndexOf('=');
+            if (equals < 0)
+            {
+                model = models.FirstOrDefault(m => m.Equals(word, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new FormatException($"unknown word \"{word}\"" + (models.Length > 0 ? $": use {string.Join(" or ", models)}" : ""));
+                continue;
+            }
+            var key = word[..equals].ToLowerInvariant();
+            if (!known.Contains(key)) throw new FormatException($"unknown parameter {key}, use {string.Join(" ", known)}");
+            parameters[key] = ParseValue(word[(equals + 1)..]);
+        }
+        foreach (var key in new[] { "is", "n", "ibv", "t", "bf", "br", "k", "idss" })
+            if (parameters.TryGetValue(key, out var x) && !(x > 0)) throw new FormatException($"{key} must be positive");
+        return new(kind, words[0], words[1], words[nodes], nodes == 3 ? [words[2]] : [], new Waveform.Constant(0))
+        {
+            Model = model,
+            Parameters = parameters,
+        };
     }
 
     private static Waveform ParseWaveform(string word)
