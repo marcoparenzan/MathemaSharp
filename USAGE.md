@@ -1223,3 +1223,18 @@ var index = new HnswIndex<float>(dimension: 3, VectorDistance.Cosine);
 index.Add([1, 0, 0]); index.Add([0, 1, 0]);
 var nearest = index.Search([0.9f, 0.1f, 0], 1);
 ```
+
+## Circuits
+
+Package `MathemaSharp.Circuits` (0.1.0-net11-preview.2 in the local feed). A netlist has one part per line: name, two nodes, the control if any,
+value. The first letter is the kind (`R C L V I E G F H`), node `0` is the ground.
+
+```csharp
+using MathemaSharp.Circuits;
+var circuit = Netlist.Parse(["V1 in 0 step(0,5,0)", "R1 in out 1k", "C1 out 0 1u"]);
+var run = CircuitAnalysis.Transient(circuit, step: 1e-5, end: 5e-3);     // also CircuitAnalysis.Dc and CircuitAnalysis.Ac
+Console.WriteLine(run.NodeVoltages["out"][^1]);
+```
+
+Sources take a number, `ac(amplitude,degrees)`, `sin(offset,amplitude,hertz)`, `step(before,after,time)` or
+`pulse(low,high,delay,width,period)`; write them without spaces. Only linear parts: no diodes or transistors yet.
