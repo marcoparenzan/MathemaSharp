@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <Description>Circuit simulation on MathemaSharp.LinearAlgebra: netlist, modified nodal analysis, DC operating point and transient analysis of linear circuits.</Description>
-    <Version>0.1.0-net11-preview.1</Version>
+    <Description>Circuit simulation on MathemaSharp.LinearAlgebra: netlist, modified nodal analysis, DC operating point, AC and transient analysis of linear circuits.</Description>
+    <Version>0.1.0-net11-preview.2</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../MathemaSharp.LinearAlgebra/MathemaSharp.LinearAlgebra.csproj" />

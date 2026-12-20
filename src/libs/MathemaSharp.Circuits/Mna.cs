@@ -44,7 +44,7 @@ internal sealed class Mna
     /// The matrix. <paramref name="step"/> is the time step of a transient analysis, zero for DC: a capacitor is then open and an inductor a
     /// wire. With a step they are resistors of value given by <paramref name="trapezoidal"/>.
     /// </summary>
-    public double[] Matrix(double step, bool trapezoidal)
+    public double[] Matrix(double step, bool trapezoidal, bool inductorsAndCapacitors = true)
     {
         var m = new double[Size * Size];
         double order = trapezoidal ? 2 : 1;
@@ -65,7 +65,7 @@ internal sealed class Mna
                 {
                     int j = CurrentRow(part.Name);
                     Branch(a, b, j);
-                    if (step > 0) Add(j, j, -order * part.Value / step);
+                    if (step > 0 && inductorsAndCapacitors) Add(j, j, -order * part.Value / step);
                     break;
                 }
                 case PartKind.Vcvs:

@@ -117,4 +117,17 @@ public class CircuitTests
         Close(1, s.NodeVoltages["a"][0], 1e-5);
         Close(-1e-3, s.Currents["C1"][0], 1e-3);
     }
+
+    [Fact]
+    public void AcLowPassAndResonance()
+    {
+        var rc = CircuitAnalysis.Ac(Netlist.Parse(["V1 in 0 1", "R1 in out 1k", "C1 out 0 1u"]), [1000 / (2 * Math.PI)]);
+        Close(1 / Math.Sqrt(2), rc.NodeVoltages["out"][0].Magnitude);
+        Close(-Math.PI / 4, rc.NodeVoltages["out"][0].Phase);
+        Close(rc.Currents["R1"][0].Real, rc.Currents["C1"][0].Real);
+        var f0 = 1 / (2 * Math.PI * Math.Sqrt(1e-3 * 1e-6));
+        var rlc = CircuitAnalysis.Ac(Netlist.Parse(["V1 a 0 ac(2,30)", "R1 a b 10", "L1 b c 1m", "C1 c 0 1u"]), [f0]);
+        Close(0.2, rlc.Currents["L1"][0].Magnitude);
+        Close(Math.PI / 6, rlc.Currents["L1"][0].Phase, 1e-6);
+    }
 }

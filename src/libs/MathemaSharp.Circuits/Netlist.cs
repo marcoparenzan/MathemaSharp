@@ -20,6 +20,13 @@ public abstract record Waveform
         public override double At(double time) => Value;
     }
 
+    /// <summary><c>ac(amplitude,degrees)</c>: a source of the AC analysis. It is zero at DC.</summary>
+    public sealed record Phasor(double Amplitude, double Degrees) : Waveform
+    {
+        public override double At(double time) => throw new InvalidOperationException("An ac() source has no value in time: use sin(), step() or pulse().");
+        public override double Dc => 0;
+    }
+
     /// <summary><c>sin(offset,amplitude,hertz)</c>.</summary>
     public sealed record Sine(double Offset, double Amplitude, double Frequency) : Waveform
     {
@@ -133,10 +140,11 @@ public sealed class Netlist
         var x = word[(open + 1)..^1].Split(',').Select(ParseValue).ToArray();
         return (word[..open].ToLowerInvariant(), x.Length) switch
         {
+            ("ac", 2) => new Waveform.Phasor(x[0], x[1]),
             ("sin", 3) => new Waveform.Sine(x[0], x[1], x[2]),
             ("step", 3) => new Waveform.Step(x[0], x[1], x[2]),
             ("pulse", 5) when x[4] > 0 => new Waveform.Pulse(x[0], x[1], x[2], x[3], x[4]),
-            _ => throw new FormatException($"cannot read \"{word}\": use sin(offset,amplitude,hertz), step(before,after,time) or pulse(low,high,delay,width,period)"),
+            _ => throw new FormatException($"cannot read \"{word}\": use ac(amplitude,degrees), sin(offset,amplitude,hertz), step(before,after,time) or pulse(low,high,delay,width,period)"),
         };
     }
 

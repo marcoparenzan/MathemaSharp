@@ -1075,7 +1075,8 @@ Plan and order: [Courses/Electronics/PLAN.md](../Courses/Electronics/PLAN.md). E
 - [ ] Generalized eigenvalues [4.10].
 - [ ] ODE solvers with step control [2.6]; quadrature [3.5]; scalar root finding [5.2].
 - [x] Circuits (`MathemaSharp.Circuits` 0.1.0-net11-preview.1, 2026-12-20): netlist, modified nodal analysis, DC [1.8], transient of linear circuits [2.7].
-- [ ] Circuits: AC [3.4], nonlinear with Newton [5.3], BJT, JFET and MOSFET models [6.9].
+- [x] Circuits: AC [3.4] (0.1.0-net11-preview.2).
+- [ ] Circuits: nonlinear with Newton [5.3], BJT, JFET and MOSFET models [6.9].
 - [ ] Control (new library, name to confirm): transfer functions [4.3], partial fractions and time responses [4.5], frequency response [4.6], margins [9.5], filter prototypes [11.2], root locus [13.4], state space [13.9], discretisation [13.11], discrete frequency response [13.12].
 - [ ] Power electronics: ideal switches with events in Circuits [15.7], PWM [15.12], Clarke and Park transforms [15.15].
 - [ ] Photovoltaics (library, name to confirm): solar position, single-diode cell and module [16.1-16.3].

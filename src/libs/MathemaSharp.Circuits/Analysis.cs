@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Marco Parenzan
 // Licensed under the MIT License. See the LICENSE file in the project root.
+using System.Numerics;
+
 namespace MathemaSharp.Circuits;
 
 /// <summary>Voltage, current and absorbed power of one part, with the passive sign convention.</summary>
@@ -18,8 +20,99 @@ public enum Integration { Trapezoidal, BackwardEuler }
 public sealed record TransientSolution(double[] Time, IReadOnlyDictionary<string, double[]> NodeVoltages,
     IReadOnlyDictionary<string, double[]> Voltages, IReadOnlyDictionary<string, double[]> Currents);
 
+/// <summary>The steady state at each frequency, as complex amplitudes.</summary>
+public sealed record AcSolution(double[] Frequency, IReadOnlyDictionary<string, Complex[]> NodeVoltages,
+    IReadOnlyDictionary<string, Complex[]> Voltages, IReadOnlyDictionary<string, Complex[]> Currents);
+
 public static class CircuitAnalysis
 {
+    /// <summary>
+    /// The sinusoidal steady state at the given frequencies, in hertz. A source written as a number or <c>ac(amplitude,degrees)</c> has that
+    /// amplitude; <c>sin()</c> gives its amplitude with phase zero. The complex system is solved as a real one of twice the size.
+    /// </summary>
+    /// <exception cref="CircuitException">The circuit has no unique solution at some frequency.</exception>
+    public static AcSolution Ac(Netlist netlist, IReadOnlyList<double> frequencies)
+    {
+        ArgumentNullException.ThrowIfNull(netlist);
+        ArgumentNullException.ThrowIfNull(frequencies);
+        if (frequencies.Count == 0 || frequencies.Any(f => !(f > 0) || !double.IsFinite(f))) throw new ArgumentException("Frequencies must be positive.");
+        var mna = new Mna(netlist);
+        int n = mna.Size, count = frequencies.Count;
+        var parts = netlist.Parts;
+        var node = mna.Nodes.ToDictionary(x => x, _ => new Complex[count]);
+        var voltage = parts.ToDictionary(p => p.Name, _ => new Complex[count]);
+        var current = parts.ToDictionary(p => p.Name, _ => new Complex[count]);
+        var real = mna.Matrix(0, false, inductorsAndCapacitors: false);
+
+        static Complex Source(Part p) => p.Source switch
+        {
+            Waveform.Constant c => c.Value,
+            Waveform.Phasor a => Complex.FromPolarCoordinates(a.Amplitude, a.Degrees * Math.PI / 180),
+            Waveform.Sine s => s.Amplitude,
+            _ => throw new ArgumentException($"{p.Name}: an AC analysis needs a number, ac() or sin()."),
+        };
+
+        for (int f = 0; f < count; f++)
+        {
+            double w = 2 * Math.PI * frequencies[f];
+            var imaginary = new double[n * n];
+            void Add(int row, int column, double value) { if (row >= 0 && column >= 0) imaginary[row * n + column] += value; }
+            foreach (var p in parts)
+            {
+                int a = mna.Row(p.A), b = mna.Row(p.B);
+                if (p.Kind == PartKind.Capacitor)
+                {
+                    double y = w * p.Value;
+                    Add(a, a, y); Add(a, b, -y); Add(b, a, -y); Add(b, b, y);
+                }
+                else if (p.Kind == PartKind.Inductor) Add(mna.CurrentRow(p.Name), mna.CurrentRow(p.Name), -w * p.Value);
+            }
+            var big = new double[4 * n * n];
+            var right = new double[2 * n];
+            for (int r = 0; r < n; r++)
+                for (int c = 0; c < n; c++)
+                {
+                    big[r * 2 * n + c] = big[(r + n) * 2 * n + c + n] = real[r * n + c];
+                    big[r * 2 * n + c + n] = -imaginary[r * n + c];
+                    big[(r + n) * 2 * n + c] = imaginary[r * n + c];
+                }
+            foreach (var p in parts)
+            {
+                if (p.Kind == PartKind.VoltageSource)
+                {
+                    int j = mna.CurrentRow(p.Name);
+                    (right[j], right[j + n]) = (Source(p).Real, Source(p).Imaginary);
+                }
+                else if (p.Kind == PartKind.CurrentSource)
+                {
+                    var re = new double[n];
+                    var im = new double[n];
+                    Inject(re, mna, p, Source(p).Real);
+                    Inject(im, mna, p, Source(p).Imaginary);
+                    for (int r = 0; r < n; r++) { right[r] += re[r]; right[r + n] += im[r]; }
+                }
+            }
+            var u = new Mna.Factored(big, 2 * n).Solve(right);
+            Complex At(int row) => row < 0 ? Complex.Zero : new Complex(u[row], u[row + n]);
+            foreach (var x in mna.Nodes) node[x][f] = At(mna.Row(x));
+            foreach (var p in parts)
+            {
+                var v = At(mna.Row(p.A)) - At(mna.Row(p.B));
+                voltage[p.Name][f] = v;
+                current[p.Name][f] = p.Kind switch
+                {
+                    PartKind.Resistor => v / p.Value,
+                    PartKind.Capacitor => v * new Complex(0, w * p.Value),
+                    PartKind.CurrentSource => Source(p),
+                    PartKind.Vccs => p.Value * (At(mna.Row(p.Control[0])) - At(mna.Row(p.Control[1]))),
+                    PartKind.Cccs => p.Value * At(mna.CurrentRow(p.Control[0])),
+                    _ => At(mna.CurrentRow(p.Name)),
+                };
+            }
+        }
+        return new([.. frequencies], node, voltage, current);
+    }
+
     /// <summary>The DC operating point: capacitors are open, inductors are wires, sources have their DC value.</summary>
     /// <exception cref="CircuitException">The circuit has no unique solution.</exception>
     public static DcSolution Dc(Netlist netlist)
