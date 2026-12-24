@@ -160,4 +160,68 @@ public class SpecialFunctionsTests
             Assert.True(Math.Abs(double.CreateChecked(SpecialFunctions.LogAbsGamma(Decimal128.CreateChecked(x))) - lgamma) / Math.Max(1, Math.Abs(lgamma)) < 1e-14, $"lgamma<Decimal128>({x})");
         }
     }
+
+    [Fact]
+    public void BesselJAgreesWithOctave()
+    {
+        // Absolute error against Octave's besselj (AMOS), with a relative bound where the value is not small.
+        double worst = 0;
+        string where = "";
+        foreach (var (nu, x, j) in BesselJOracle.Points)
+        {
+            var actual = SpecialFunctions.BesselJ(nu, x);
+            double err = Math.Abs(actual - j) / Math.Max(1.0, Math.Abs(j));
+            if (err > worst) { worst = err; where = $"J_{nu}({x}) = {actual:R}, Octave {j:R}"; }
+        }
+        Assert.True(worst < 1e-13, $"besselj worst error {worst:E2} at {where}");
+    }
+
+    [Fact]
+    public void BesselJIdentitiesHold()
+    {
+        // The first zero of J0, the generating-function sum J0 + 2 sum J_2k = 1 and the recurrence J_{n-1} + J_{n+1} = (2n/x) J_n.
+        Assert.True(Math.Abs(SpecialFunctions.BesselJ(0, 2.404825557695773)) < 1e-15);
+        foreach (var x in new[] { 0.3, 4.0, 17.5, 40.0 })
+        {
+            double s = SpecialFunctions.BesselJ(0, x);
+            for (int k = 1; k < 60; k++) s += 2 * SpecialFunctions.BesselJ(2 * k, x);
+            Assert.True(Math.Abs(s - 1) < 1e-13, $"sum at {x}: {s:R}");
+            foreach (var nu in new[] { 1.0, 3.0, 2.5, 7.3 })
+            {
+                double lhs = SpecialFunctions.BesselJ(nu - 1, x) + SpecialFunctions.BesselJ(nu + 1, x);
+                double rhs = 2 * nu / x * SpecialFunctions.BesselJ(nu, x);
+                Assert.True(Math.Abs(lhs - rhs) < 1e-13, $"recurrence nu={nu} x={x}: {lhs:R} vs {rhs:R}");
+            }
+        }
+        // Half-integer orders are elementary: J_{1/2}(x) = sqrt(2/(pi x)) sin x.
+        foreach (var x in new[] { 0.2, 1.0, 6.0, 25.0 })
+            Assert.True(Math.Abs(SpecialFunctions.BesselJ(0.5, x) - Math.Sqrt(2 / (Math.PI * x)) * Math.Sin(x)) < 1e-14);
+    }
+
+    [Fact]
+    public void BesselJEdgeCases()
+    {
+        Assert.Equal(1.0, SpecialFunctions.BesselJ(0.0, 0.0));
+        Assert.Equal(0.0, SpecialFunctions.BesselJ(2.5, 0.0));
+        Assert.Equal(0.0, SpecialFunctions.BesselJ(-3, 0.0));
+        Assert.True(double.IsPositiveInfinity(SpecialFunctions.BesselJ(-0.5, 0.0)));
+        Assert.True(double.IsNaN(SpecialFunctions.BesselJ(0.5, -1.0)));
+        Assert.True(double.IsNaN(SpecialFunctions.BesselJ(double.NaN, 1.0)));
+        Assert.Equal(-SpecialFunctions.BesselJ(3, 2.0), SpecialFunctions.BesselJ(3, -2.0));
+        Assert.Equal(-SpecialFunctions.BesselJ(3, 2.0), SpecialFunctions.BesselJ(-3, 2.0));
+        // An order far above the argument: tiny but accurate in relative terms (series side); the value is from Octave.
+        double tiny = SpecialFunctions.BesselJ(50, 1.0);
+        Assert.True(Math.Abs(tiny / 2.9060049481732501e-80 - 1) < 1e-12, $"{tiny:R}");
+    }
+
+    [Fact]
+    public void BesselJIsGenericOverTheIeeeFormats()
+    {
+        // float and Decimal64 run the same algorithm: binary32 accuracy, and binary64-class accuracy in the decimal format.
+        float f = SpecialFunctions.BesselJ(2.7f, 6.5f);
+        double d = SpecialFunctions.BesselJ(2.7, 6.5);
+        Assert.True(Math.Abs(f - d) < 2e-6, $"float {f} vs double {d:R}");
+        var m = SpecialFunctions.BesselJ(Decimal64.CreateChecked(1), Decimal64.CreateChecked(5));
+        Assert.True(Math.Abs(double.CreateChecked(m) - -0.327579137591465) < 1e-14, $"Decimal64 {m}");
+    }
 }

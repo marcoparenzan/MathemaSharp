@@ -391,6 +391,17 @@ Checked against CPython 3.11 `math` on 250 + 3196 + 54 fixed points (`scripts/ge
 **Found:** on this runtime the BCL's `double.ExpM1` and `double.LogP1` are `Exp(x) - 1` and `Log(1 + x)`: `ExpM1(1e-20)` is 0, `ExpM1(1e-10)` is wrong from the eighth digit. `GenericMath.ExpM1/LogP1` forward to them ("BCL fast profile"), so they are inaccurate for small x in the binary formats; `SpecialFunctions.ExpM1/LogP1` are the accurate ones. Not changed: whether `GenericMath.ExpM1/LogP1` should route to them (it would change their documented profile).
 **Not done:** `MathemaSharp.TimeSeries.SpecialFunctions` (`LogGamma`, `RegularizedGammaQ`, `ChiSquareSurvival`) still has its own 9-term Lanczos `LogGamma` (it throws for x <= 0); moving it onto `Core.SpecialFunctions` would change the time-series numerics and needs its own fingerprint.
 
+## Bessel function of the first kind in Core (2026-12-24)
+`SpecialFunctions.BesselJ<T>(nu, x)` (new, generic over the IEEE formats like the others; `Half` not supported), asked by MatSharp's `besselj` (MatSharp OPENPOINTS M-19, found by the Electronics course: FM spectra).
+Method: the ascending power series where no term exceeds one (or the first term); elsewhere Bessel's integral, by the trapezoidal rule for an integer
+order (exact up to rounding for that periodic integrand) and with Schläfli's correction by composite 16-point Gauss-Legendre for any other order.
+Checked against GNU Octave 11.3 `besselj` (AMOS) on 241 points, orders -3 to 20 and arguments -3.5 to 50 (`scripts/gen_besselj_oracle.m` writes the
+corpus, `BesselJOracle.g.cs`): worst absolute error 7.4e-15, worst relative 4.2e-14 where |J| > 1e-3; plus the sum rule, the three-term recurrence,
+J<sub>1/2</sub> in closed form and J<sub>50</sub>(1) = 2.9e-80 to 1e-12 relative. About 14 µs per call in `double` for a non-integer order with x between 5 and 15. `float` and `Decimal64` run the same algorithm (tested at one point each).
+**Not done:** a negative argument with a non-integer order returns NaN (the value is complex); values much smaller than one on the integral side
+(an order between about half the argument and the argument, for large orders) are accurate only in absolute terms; the decimal formats get binary64-class accuracy, not more digits; no
+`BesselY`, `BesselI`, `BesselK`.
+
 ## Allocation tests made robust (2026-11-07)
 The 14 "warm calls allocate zero managed bytes" tests (13 in Core.Tests, `ReductionTests.WarmDoubleReductionsAllocateNoManagedBytes` in Kernels.Tests) measured `GC.GetAllocatedBytesForCurrentThread` once and failed now and then inside the full suite (8 bytes three times on 2026-11-06/07, +8000 once earlier), never in isolation. They now use `AllocationProbe.MinimumBytes`: the minimum over up to 5 runs, so an allocation in the code under test (present in every run) still fails the test, an occasional runtime allocation on the test thread does not. Two self-tests per project check that the probe sees a real allocation and reports zero for non-allocating work. The source of the occasional 8 bytes was not identified.
 

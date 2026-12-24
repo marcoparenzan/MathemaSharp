@@ -1,5 +1,19 @@
 # Usage
 
+## Special functions: the Bessel function of the first kind (2026-12-24)
+
+`MathemaSharp.Core` 0.2.1-net11-preview.36 (source; not packed yet):
+
+```csharp
+using MathemaSharp.Core;
+
+double j0 = SpecialFunctions.BesselJ(0, 2.404825557695773);   // about 0: the first zero of J0
+double j1 = SpecialFunctions.BesselJ(1, 5.0);                 // -0.327579137591465
+double jh = SpecialFunctions.BesselJ(0.5, 1.0);               // sqrt(2/pi) sin 1
+```
+
+Real order and real argument; a negative argument needs an integer order (otherwise NaN). Accuracy and method: OPENPOINTS "Bessel function of the first kind in Core".
+
 ## Arrays: one typed array under the dynamic one (2026-12-12, merged 2026-12-13)
 
 Install from the local feed (`D:\Dev\NuGetLocalFeed`, packed 2026-12-13 from the branch):

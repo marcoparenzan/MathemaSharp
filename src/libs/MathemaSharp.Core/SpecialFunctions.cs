@@ -6,7 +6,7 @@ using System.Numerics;
 namespace MathemaSharp.Core;
 
 /// <summary>
-/// The error function, the gamma function and the accurate small-argument exponential and logarithm, generic over the IEEE formats (<c>float</c>, <c>double</c>, <c>Decimal32/64/128</c>).
+/// The error function, the gamma function, the Bessel function of the first kind and the accurate small-argument exponential and logarithm, generic over the IEEE formats (<c>float</c>, <c>double</c>, <c>Decimal32/64/128</c>).
 /// The algorithms are the ones libm-class implementations use, so in <c>double</c> the results agree with C99 <c>erf</c>, <c>erfc</c>,
 /// <c>tgamma</c> and <c>lgamma</c> (CPython's <c>math</c> module) to a few units in the last place.
 /// </summary>
@@ -199,5 +199,180 @@ public static class SpecialFunctions
         r += (ax - half) * (T.Log(ax + Lanczos<T>.G - half) - T.One);
         if (x < T.Zero) r = T.Log(T.Pi) - T.Log(T.Abs(T.SinPi(ax))) - T.Log(ax) - r;
         return r;
+    }
+
+    /// <summary>
+    /// The Bessel function of the first kind J<sub>ν</sub>(x), for a real order ν and a real argument x.
+    /// </summary>
+    /// <remarks>
+    /// <para>Where the power series Σ (−1)<sup>k</sup> (x/2)<sup>2k+ν</sup> / (k! Γ(k+ν+1)) has no term larger than one (or than its first term) it is summed
+    /// directly: small x, or an order larger than the argument. Elsewhere Bessel's integral (1/π)∫<sub>0</sub><sup>π</sup> cos(ντ − x sin τ) dτ is used:
+    /// for an integer order by the trapezoidal rule, which is exact up to rounding for this periodic integrand once the step is fine enough,
+    /// and for any other order with Schläfli's correction −(sin νπ/π)∫<sub>0</sub><sup>∞</sup> e<sup>−x sinh t − νt</sup> dt, both by composite
+    /// 16-point Gauss-Legendre quadrature.</para>
+    /// <para>In <c>double</c> the error is a few units of 1e-15 in absolute terms (against GNU Octave's <c>besselj</c>, see the tests); values much
+    /// smaller than one (an order well above the argument, near a zero) are accurate in relative terms only on the series side. The wider decimal
+    /// formats get the same algorithm, not more digits; <c>Half</c> is not supported (Γ). A negative argument is allowed for an integer order,
+    /// J<sub>n</sub>(−x) = (−1)<sup>n</sup> J<sub>n</sub>(x); for any other order the result is complex and this real function returns NaN.
+    /// J<sub>ν</sub>(0) is 1 for ν = 0, 0 for ν &gt; 0 or a negative integer, and infinite for a negative non-integer ν.</para>
+    /// </remarks>
+    public static T BesselJ<T>(T nu, T x) where T : IFloatingPointIeee754<T>
+    {
+        if (T.IsNaN(nu) || T.IsNaN(x) || T.IsInfinity(nu)) return T.NaN;
+        bool integer = T.IsInteger(nu);
+        if (integer && nu < T.Zero)
+        {
+            var r = BesselJ(-nu, x);                       // J_{-n} = (-1)^n J_n
+            return T.IsOddInteger(nu) ? -r : r;
+        }
+        if (x < T.Zero)
+        {
+            if (!integer) return T.NaN;
+            var r = BesselJ(nu, -x);
+            return T.IsOddInteger(nu) ? -r : r;
+        }
+        if (T.IsPositiveInfinity(x)) return T.Zero;
+        if (T.IsZero(x))
+        {
+            if (T.IsZero(nu)) return T.One;
+            if (nu > T.Zero) return T.Zero;
+            // a negative non-integer order: (x/2)^nu / Gamma(nu+1) diverges with the sign of Gamma(nu+1)
+            return Gamma(nu + T.One) > T.Zero ? T.PositiveInfinity : T.NegativeInfinity;
+        }
+        if (BesselSeries(nu, x, out T series)) return series;
+        return integer ? BesselIntegerIntegral(nu, x) : BesselSchlafli(nu, x);
+    }
+
+    // The ascending series. Returns false (and leaves the choice to the integral) when a term grows past one and past
+    // the first term, because then the cancellation costs more than the integral's absolute error.
+    private static bool BesselSeries<T>(T nu, T x, out T sum) where T : IFloatingPointIeee754<T>
+    {
+        sum = T.Zero;
+        var half = x / Two<T>();
+        var nu1 = nu + T.One;
+        var logFirst = nu * T.Log(half) - LogAbsGamma(nu1);
+        var term = T.Exp(logFirst);
+        if (T.IsInfinity(term)) return false;
+        if (nu1 < T.Zero && Gamma(nu1) < T.Zero) term = -term;
+        var q = -half * half;
+        var first = T.Abs(term);
+        var maxTerm = first;
+        var four = Two<T>() + Two<T>();
+        var tiny = Ulp<T>() / (four + four);
+        sum = term;
+        var k = T.Zero;
+        for (int i = 1; i < MaxIterations; i++)
+        {
+            k += T.One;
+            term *= q / (k * (k + nu));
+            sum += term;
+            var a = T.Abs(term);
+            if (a > maxTerm) { maxTerm = a; if (maxTerm > T.One && maxTerm > four * first) return false; }
+            if (T.IsZero(a) || (a <= tiny * T.Abs(sum) && k > -nu)) return true;
+        }
+        return false;
+    }
+
+    // (1/pi) * integral_0^pi cos(n tau - x sin tau) dtau. The integrand is even and 2pi-periodic, so the trapezoidal rule
+    // on [0, pi] aliases only Fourier modes beyond 2N - n, which carry J_{2N-n}(x): negligible once 2N exceeds n + x by a margin.
+    private static T BesselIntegerIntegral<T>(T n, T x) where T : IFloatingPointIeee754<T>
+    {
+        var estimate = n + x + T.CreateChecked(10) * T.Cbrt(x) + T.CreateChecked(64);
+        int panels = int.CreateSaturating(T.Min(estimate, T.CreateChecked(1 << 20)));
+        var h = T.Pi / T.CreateChecked(panels);
+        var s = T.Zero;
+        for (int i = 0; i <= panels; i++)
+        {
+            var t = T.CreateChecked(i) * h;
+            var f = T.Cos(n * t - x * T.Sin(t));
+            s += i == 0 || i == panels ? f / Two<T>() : f;
+        }
+        return s * h / T.Pi;
+    }
+
+    // Schlafli's integral, valid for x > 0 and every real order.
+    private static T BesselSchlafli<T>(T nu, T x) where T : IFloatingPointIeee754<T>
+    {
+        // cos(nu t - x sin t) turns about (|nu| + x) / pi times over [0, pi]: a few 16-point panels per turn reach rounding level
+        var turns = T.Ceiling((T.Abs(nu) + x) / Two<T>()) + T.CreateChecked(4);
+        int panels = int.CreateSaturating(T.Min(turns, T.CreateChecked(1 << 16)));
+        var first = GaussLegendre(t => T.Cos(nu * t - x * T.Sin(t)), T.Zero, T.Pi, panels) / T.Pi;
+        var s = T.SinPi(nu);
+        if (T.IsZero(s)) return first;
+        // e^{-x sinh t - nu t} is below 1e-20 of its peak once x sinh t + nu t exceeds the peak's exponent by 46
+        var step = T.CreateChecked(0.0625);
+        var limit = T.CreateChecked(1000);
+        var drop = T.CreateChecked(46);
+        T peak = T.Zero, upper = limit;
+        for (var t = T.Zero; t < limit; t += step)
+        {
+            var e = -(x * T.Sinh(t) + nu * t);
+            if (e > peak) peak = e;
+            if (e < peak - drop) { upper = t; break; }
+        }
+        int tailPanels = int.CreateSaturating(T.Ceiling(upper * Two<T>() * Two<T>())) + 8;
+        var second = GaussLegendre(t => T.Exp(-(x * T.Sinh(t) + nu * t)), T.Zero, upper, tailPanels);
+        return first - s / T.Pi * second;
+    }
+
+    private static class Legendre16<T> where T : IFloatingPointIeee754<T>
+    {
+        public static readonly (T[] Nodes, T[] Weights) Rule = LegendreRule<T>(16);
+    }
+
+    // Composite Gauss-Legendre rule with 16 points per panel.
+    private static T GaussLegendre<T>(Func<T, T> f, T a, T b, int panels) where T : IFloatingPointIeee754<T>
+    {
+        var (nodes, weights) = Legendre16<T>.Rule;
+        var h = (b - a) / T.CreateChecked(panels);
+        var halfH = h / Two<T>();
+        var sum = T.Zero;
+        for (int p = 0; p < panels; p++)
+        {
+            var mid = a + (T.CreateChecked(p) + Half<T>()) * h;
+            var part = T.Zero;
+            for (int i = 0; i < nodes.Length; i++) part += weights[i] * f(mid + halfH * nodes[i]);
+            sum += part * halfH;
+        }
+        return sum;
+    }
+
+    // Nodes and weights of the n-point Gauss-Legendre rule on [-1, 1], by Newton's method on P_n.
+    private static (T[] Nodes, T[] Weights) LegendreRule<T>(int n) where T : IFloatingPointIeee754<T>
+    {
+        var x = new T[n];
+        var w = new T[n];
+        var tn = T.CreateChecked(n);
+        for (int i = 0; i < (n + 1) / 2; i++)
+        {
+            var z = T.Cos(T.Pi * (T.CreateChecked(i) + T.CreateChecked(0.75)) / (tn + Half<T>()));
+            T dp = T.Zero;
+            for (int it = 0; it < 100; it++)
+            {
+                (var p1, dp) = Legendre(n, z);
+                var dz = p1 / dp;
+                z -= dz;
+                if (T.Abs(dz) <= Ulp<T>()) break;
+            }
+            (_, dp) = Legendre(n, z);
+            x[i] = -z;
+            x[n - 1 - i] = z;
+            w[i] = w[n - 1 - i] = Two<T>() / ((T.One - z * z) * dp * dp);
+        }
+        return (x, w);
+    }
+
+    // P_n(z) and its derivative, by the three-term recurrence.
+    private static (T P, T Derivative) Legendre<T>(int n, T z) where T : IFloatingPointIeee754<T>
+    {
+        T p0 = T.One, p1 = z;
+        for (int k = 2; k <= n; k++)
+        {
+            var tk = T.CreateChecked(k);
+            var p2 = ((tk + tk - T.One) * z * p1 - (tk - T.One) * p0) / tk;
+            p0 = p1;
+            p1 = p2;
+        }
+        return (p1, T.CreateChecked(n) * (z * p1 - p0) / (z * z - T.One));
     }
 }
